@@ -11,7 +11,7 @@ import { OtpInput } from "@/components/ui/otp-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggleGroup, ToolbarToggleItem } from "@/components/ui/toolbar";
 
-const cell = "flex min-w-0 flex-col gap-3 rounded-surface border bg-card p-4";
+const cell = "flex min-w-0 flex-col gap-3 rounded-surface bg-card p-5";
 const label = "font-mono text-xs uppercase tracking-wider text-muted-foreground";
 
 export function Collage() {
@@ -20,7 +20,20 @@ export function Collage() {
     <div data-slot="collage" className="grid min-w-0 gap-3 sm:grid-cols-2">
       <div className={`${cell} sm:row-span-2`}>
         <p className={label}>3D, in the highlight colour</p>
-        <Scene aspect={1} className="w-full" label="A slowly morphing sphere in the highlight colour">
+        <Scene
+          aspect={1}
+          className="w-full"
+          label="A sphere in the highlight colour"
+          fallback={
+            <svg viewBox="0 0 160 160" aria-hidden="true" className="size-full text-primary" fill="none" stroke="currentColor">
+              <g transform="rotate(-28 80 80)">
+                <circle cx="80" cy="80" r="64" />
+                {[12, 24, 35, 45, 54, 60].map((r) => <ellipse key={r} cx="80" cy="80" rx={r} ry="64" />)}
+                {[10, 23, 36, 48, 57].map((r) => <ellipse key={r} cx="80" cy="80" rx="64" ry={r} />)}
+              </g>
+            </svg>
+          }
+        >
           <Orb />
         </Scene>
       </div>

@@ -26,10 +26,11 @@ export function SiteHeader() {
     <>
       <SkipLink href="#main">Skip to the content</SkipLink>
       <ScrollProgress />
-      <div className="sticky top-0 z-40 border-b bg-background">
+      <div className="sticky top-0 z-40 bg-background">
         <Navbar
           brand={
-            <a href="/" className="font-medium tracking-tight">
+            <a href="/" className="inline-flex items-center gap-2 font-semibold tracking-tight">
+              <span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-primary"><span className="size-3 rounded-full bg-primary-foreground" /></span>
               Rivier UI
             </a>
           }

@@ -680,7 +680,7 @@
       "name": "card",
       "type": "registry:ui",
       "title": "Card",
-      "description": "A flat surface with a hairline edge, and parts for a header, title, description, content and footer.",
+      "description": "A flat, rounded surface and parts for a header, title, description, content and footer.",
       "categories": [
         "ui"
       ],

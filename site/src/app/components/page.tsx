@@ -24,7 +24,7 @@ export default function Page() {
         <div className="@container mx-auto w-full max-w-page px-(--gutter) py-10 lg:py-14">
           <header className="max-w-2xl">
             <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Components</p>
-            <h1 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Every component, in one place.</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Every component, in one place.</h1>
             <p className="mt-4 text-lg text-muted-foreground">
               {all.length} items. Each has what it is for, when to use it, an example that works, its whole source, and a demonstration you can try.
             </p>

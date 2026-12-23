@@ -12,7 +12,7 @@ import { SiteFooter } from "./_site/shell";
 
 const section = "mx-auto w-full max-w-page px-(--gutter) py-14 lg:py-20";
 const eyebrow = "font-mono text-xs uppercase tracking-wider text-muted-foreground";
-const heading = "mt-3 max-w-2xl text-3xl font-medium tracking-tight sm:text-4xl";
+const heading = "mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl";
 const lead = "mt-4 max-w-2xl text-lg text-muted-foreground";
 
 const REASONS = [
@@ -34,10 +34,9 @@ export default function Page() {
         <section className="mx-auto grid w-full max-w-page items-center gap-10 px-(--gutter) py-12 lg:grid-cols-[1fr_1fr] lg:py-20">
           <div className="min-w-0">
             <Badge variant="soft">Open source, Apache 2.0</Badge>
-            <h1 className="mt-5 text-4xl font-medium leading-tight tracking-tight sm:text-6xl">Components you own, themed from one place.</h1>
+            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.06] tracking-tight sm:text-6xl">One theme for every component.</h1>
             <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-              Rivier UI is a component library for AI-native development. Copy the source into your project, restyle all of it with three attributes, and give your
-              assistant a library it can read.
+              Copy React components into your project. Set the colour, corners and light or dark mode once for every button, chart and 3D scene.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">

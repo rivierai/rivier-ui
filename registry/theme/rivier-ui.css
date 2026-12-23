@@ -11,7 +11,7 @@
  *
  *   data-theme="light | dark"                      or the class "dark"
  *   data-radius="none | sm | md | lg | full"       square to round
- *   data-accent="teal | blue | violet | pink | red | orange | amber | green | ink"
+ *   data-accent="peri | teal | blue | violet | pink | red | orange | amber | green | ink"
  *
  * or set the knobs directly for any colour and any roundness:
  *
@@ -29,12 +29,13 @@
 
 /* Knobs. Set these (or the attributes further down) to change the look. */
 :root {
-  --accent-hue: 200;
+  --accent-hue: 281;
   --accent-chroma: 0.105;
   /* Lightness of the highlight colour in each mode, chosen so text on it keeps its contrast. */
   --accent-l-light: 0.5;
   --accent-l-dark: 0.82;
-  --radius: 0.25rem;
+  --radius: 1.25rem;
+  --radius-control-override: 9999px;
 
   /* Motion. Transform and opacity only; components turn it off under reduced motion. */
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -49,8 +50,10 @@
   --control-h-sm: 2rem;
   --control-h-lg: 2.75rem;
   --page: 80rem;
-  --gutter: 1.5rem;
+  --gutter: 0.75rem;
 }
+
+@media (min-width: 40rem) { :root { --gutter: 1.5rem; } }
 
 /* Light: ground, ink and neutrals. Flat: surfaces are told apart by a hairline, not a shadow. */
 :root,
@@ -58,19 +61,19 @@
   color-scheme: light;
   --is-dark: 0;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.2 0.004 250);
-  --card: oklch(1 0 0);
-  --popover: oklch(1 0 0);
-  --muted: oklch(0.967 0.002 250);
-  --muted-foreground: oklch(0.47 0.006 250);
-  --secondary: oklch(0.967 0.002 250);
-  --accent: oklch(0.955 0.003 250);
-  --border: oklch(0.915 0.003 250);
-  --border-strong: oklch(0.82 0.004 250);
-  --input: oklch(0.56 0.004 250);
+  --background: #eef1f3;
+  --foreground: #2f3a40;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #f6f8f9;
+  --muted-foreground: #57656d;
+  --secondary: #f6f8f9;
+  --accent: #f1f4f6;
+  --border: #e6eaed;
+  --border-strong: #d5dbe0;
+  --input: #75838b;
   --overlay: oklch(0.2 0.004 250 / 0.4);
-  --on-highlight: oklch(1 0 0);
+  --on-highlight: #ffffff;
 
   --destructive: oklch(0.53 0.19 29);
   --success: oklch(0.49 0.12 145);
@@ -94,19 +97,19 @@
   color-scheme: dark;
   --is-dark: 1;
 
-  --background: oklch(0.18 0.003 250);
-  --foreground: oklch(0.96 0.003 100);
-  --card: oklch(0.21 0.004 250);
-  --popover: oklch(0.21 0.004 250);
-  --muted: oklch(0.245 0.004 250);
-  --muted-foreground: oklch(0.77 0.005 250);
-  --secondary: oklch(0.245 0.004 250);
-  --accent: oklch(0.27 0.005 250);
-  --border: oklch(0.3 0.005 250);
-  --border-strong: oklch(0.4 0.006 250);
-  --input: oklch(0.5 0.006 250);
+  --background: #0b0b0c;
+  --foreground: #ececee;
+  --card: #17171a;
+  --popover: #17171a;
+  --muted: #1d1d1f;
+  --muted-foreground: #a3a3a8;
+  --secondary: #1d1d1f;
+  --accent: #232326;
+  --border: #2a2a2e;
+  --border-strong: #404045;
+  --input: #777780;
   --overlay: oklch(0 0 0 / 0.6);
-  --on-highlight: oklch(0.18 0.003 250);
+  --on-highlight: #101028;
 
   --destructive: oklch(0.74 0.16 29);
   --success: oklch(0.78 0.15 145);
@@ -121,6 +124,7 @@
 }
 
 /* Highlight presets. Any hue works: these are names for common ones. */
+[data-accent="peri"] { --accent-hue: 281; --accent-chroma: 0.105; --accent-l-light: 0.55; --accent-l-dark: 0.75; }
 [data-accent="teal"] { --accent-hue: 200; --accent-chroma: 0.105; --accent-l-light: 0.5; --accent-l-dark: 0.82; }
 [data-accent="blue"] { --accent-hue: 262; --accent-chroma: 0.19; --accent-l-light: 0.5; --accent-l-dark: 0.82; }
 [data-accent="violet"] { --accent-hue: 295; --accent-chroma: 0.2; --accent-l-light: 0.5; --accent-l-dark: 0.82; }
@@ -131,6 +135,8 @@
 [data-accent="green"] { --accent-hue: 148; --accent-chroma: 0.15; --accent-l-light: 0.5; --accent-l-dark: 0.82; }
 /* Ink: no colour. The primary action is the text colour itself. */
 [data-accent="ink"] { --accent-hue: 250; --accent-chroma: 0.004; --accent-l-light: 0.2; --accent-l-dark: 0.96; }
+
+[style*="--radius:"]:not([data-radius]) { --radius-control-override: initial; }
 
 /* Roundness. --radius is the base; controls and surfaces derive from it. "full" makes controls pills. */
 [data-radius="none"] { --radius: 0rem; --radius-control-override: initial; }
@@ -166,6 +172,15 @@
   --destructive-foreground: var(--on-state);
   --success-foreground: var(--on-state);
   --warning-foreground: var(--on-state);
+}
+
+/* Named brand colours are exact. A nested mode keeps its inherited accent
+   through light-dark(). Other presets and custom hues use the formulas above. */
+:root:not([data-accent]):not([style*="--accent-"]), [data-accent="peri"] {
+  --highlight: light-dark(#6667ab, #a3a4f0);
+  --highlight-soft: light-dark(#ececf6, #25254a);
+  --primary: var(--highlight);
+  --ring: var(--highlight);
 }
 
 @theme inline {
@@ -205,7 +220,8 @@
 
   /* rounded-control: buttons, inputs, badges. rounded-surface: cards, dialogs, popovers. */
   --radius-control: var(--radius-control-override, var(--radius));
-  --radius-surface: calc(var(--radius) * 1.5);
+  --radius-surface: min(1.25rem, calc(var(--radius) * 1.5));
+  --radius-card: min(1rem, calc(var(--radius) * 1.5));
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) * 1.5);

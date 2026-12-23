@@ -2,6 +2,11 @@
 
 There are no version numbers yet: entries are dated, newest first.
 
+## 2026-12-23
+
+- Added `peri` and made it the default accent. The site, theme provider and registry share Rivier’s light and dark colours.
+- The default controls are pills. Cards and panels have separate corner sizes. Existing preset names and visitor choices still work.
+
 ## 2026-11-22
 
 - **`add prefix=<word>`, for a project whose Tailwind has a prefix.** Every class in what is copied is written

@@ -48,10 +48,10 @@ readable by an assistant. `registry/ui/button.tsx` and `registry/ui/card.tsx` ar
   `bg-accent` (hover ground), `bg-primary text-primary-foreground` (the highlight colour),
   `bg-highlight-soft`, `border-border` (default), `border-border-strong`, `border-input` (control edges),
   `bg-destructive`, `bg-success`, `bg-warning` (+ `-foreground`), `bg-overlay`, `fill-chart-1` … `chart-5`.
-- Radius: `rounded-control` for controls (buttons, inputs, badges, chips), `rounded-surface` for surfaces
-  (cards, dialogs, popovers, menus). `rounded-full` only for things that are circles by nature (avatar, switch
+- Radius: `rounded-control` for controls (buttons, inputs, badges, chips), `rounded-card` for cards and `rounded-surface` for larger surfaces
+  (dialogs, popovers, menus). `rounded-full` only for things that are circles by nature (avatar, switch
   thumb, spinner). This is what makes square-to-round work from one attribute.
-- Flat. No `shadow-*` and no gradients as decoration. Surfaces are separated by a 1px border. A popover or
+- Flat. No `shadow-*` and no gradients as decoration. Use a white panel on the grey page. Use a 1px outline for adjacent surfaces of the same colour. A popover or
   dialog is told apart by its border and the overlay behind it.
 - Heights: `h-control`, `h-control-sm`, `h-control-lg`. Text: `text-sm` for controls, `text-base` for reading.
 - Every root element takes `className` and merges it last with `cn(...)`, and sets `data-slot="<name>"`.

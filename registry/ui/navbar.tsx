@@ -59,7 +59,7 @@ export function Navbar({ className, brand, actions, children, label = "Main", me
   };
 
   return (
-    <header data-slot="navbar" className={cn("w-full border-b bg-background text-foreground", className)} {...props}>
+    <header data-slot="navbar" className={cn("w-full bg-background text-foreground", className)} {...props}>
       <div className="mx-auto flex h-14 w-full max-w-page items-center gap-2 px-4 md:gap-6 md:px-6">
         {brand ? (
           <div data-slot="navbar-brand" className="flex min-w-0 shrink-0 items-center">
@@ -105,7 +105,7 @@ export function NavbarLink({ className, current = false, asChild = false, ...pro
       data-slot="navbar-link"
       aria-current={current ? "page" : undefined}
       className={cn(
-        "inline-flex h-control shrink-0 items-center rounded-control px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color] duration-instant ease-out hover:bg-accent hover:text-foreground aria-[current=page]:text-foreground motion-reduce:transition-none in-data-[slot=navbar-menu]:h-control-lg in-data-[slot=navbar-menu]:w-full in-data-[slot=navbar-menu]:text-base",
+        "inline-flex h-control shrink-0 items-center rounded-control px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[background-color,color] duration-instant ease-out hover:bg-accent hover:text-foreground aria-[current=page]:bg-highlight-soft aria-[current=page]:text-foreground motion-reduce:transition-none in-data-[slot=navbar-menu]:h-control-lg in-data-[slot=navbar-menu]:w-full in-data-[slot=navbar-menu]:text-base",
         className,
       )}
       {...props}

@@ -22,7 +22,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export const THEME_RADII = ["none", "sm", "md", "lg", "full"] as const;
-export const THEME_ACCENTS = ["teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "ink"] as const;
+export const THEME_ACCENTS = ["peri", "teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "ink"] as const;
 
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type ThemeRadius = (typeof THEME_RADII)[number];
@@ -33,7 +33,7 @@ export type ThemeAccent = ThemeAccentName | { hue: number; chroma: number };
 export type Theme = { mode: ThemeMode; radius: ThemeRadius; accent: ThemeAccent };
 
 const STORAGE_KEY = "rivier-ui:theme";
-const BASE: Theme = { mode: "system", radius: "sm", accent: "teal" };
+const BASE: Theme = { mode: "system", radius: "full", accent: "peri" };
 
 type ThemeContextValue = {
   theme: Theme;
@@ -57,7 +57,7 @@ function apply(element: HTMLElement, theme: Theme, systemDark: boolean): void {
     element.style.removeProperty("--accent-hue");
     element.style.removeProperty("--accent-chroma");
   } else {
-    delete element.dataset["accent"];
+    element.dataset["accent"] = "custom";
     element.style.setProperty("--accent-hue", String(theme.accent.hue));
     element.style.setProperty("--accent-chroma", String(theme.accent.chroma));
   }
@@ -180,7 +180,7 @@ export function useTheme(): ThemeContextValue {
  * It is a small inline script; it reads only this library's own storage key.
  */
 export function ThemeScript({ defaults }: { defaults?: Partial<Theme> }) {
-  const code = `(function(){try{var d=${JSON.stringify({ ...BASE, ...defaults })},s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"{}")}catch(e){}var t=Object.assign({},d,s),e=document.documentElement,k=t.mode==="dark"||(t.mode==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=k?"dark":"light";e.classList.toggle("dark",k);e.dataset.radius=t.radius;if(typeof t.accent==="string"){e.dataset.accent=t.accent}else if(t.accent){e.style.setProperty("--accent-hue",t.accent.hue);e.style.setProperty("--accent-chroma",t.accent.chroma)}}catch(e){}})()`;
+  const code = `(function(){try{var d=${JSON.stringify({ ...BASE, ...defaults })},s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"{}")}catch(e){}var t=Object.assign({},d,s),e=document.documentElement,k=t.mode==="dark"||(t.mode==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=k?"dark":"light";e.classList.toggle("dark",k);e.dataset.radius=t.radius;if(typeof t.accent==="string"){e.dataset.accent=t.accent}else if(t.accent){e.dataset.accent="custom";e.style.setProperty("--accent-hue",t.accent.hue);e.style.setProperty("--accent-chroma",t.accent.chroma)}}catch(e){}})()`;
   // "<" is escaped so that nothing in the defaults can close the script element.
   return <script dangerouslySetInnerHTML={{ __html: code.replace(/</g, "\\u003c") }} />;
 }

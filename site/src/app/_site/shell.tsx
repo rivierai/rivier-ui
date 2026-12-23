@@ -106,10 +106,10 @@ export function DocPage({
       <Main>
         <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-(--gutter) py-8 lg:flex-row lg:gap-10 lg:py-12">
           <Sidebar groups={nav} label={navLabel} />
-          <article className="min-w-0 flex-1">
+          <article className="min-w-0 flex-1 rounded-surface bg-card p-4 sm:p-6 lg:p-8">
             <header className="max-w-3xl">
               {eyebrow ? <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{eyebrow}</p> : null}
-              <h1 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">{title}</h1>
+              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
               {lead ? <p className="mt-4 text-lg text-muted-foreground">{lead}</p> : null}
               {actions ? <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div> : null}
             </header>

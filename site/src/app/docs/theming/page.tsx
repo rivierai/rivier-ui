@@ -16,7 +16,7 @@ const TOKENS = [
   ["border-border, border-border-strong, border-input", "Edges: default, emphasised, and around controls."],
   ["bg-destructive, bg-success, bg-warning", "States, each with a -foreground for text on it."],
   ["fill-chart-1 to fill-chart-5", "Series colours of charts, in a fixed, checked order."],
-  ["rounded-control, rounded-surface", "Corners of controls, and of surfaces. Both follow data-radius."],
+  ["rounded-control, rounded-card, rounded-surface", "Corners of controls, and of surfaces. Both follow data-radius."],
   ["h-control, h-control-sm, h-control-lg", "Heights of controls."],
   ["duration-instant, duration-base, duration-slow, ease-out", "Motion."],
 ] as const;
@@ -35,7 +35,7 @@ export default function Page() {
       ]}
     >
       <h2 id="try">Try it</h2>
-      <p>These switches set three attributes on this page. Everything on the site follows, and the choice is remembered.</p>
+      <p>The Rivier defaults pair a cool grey page with white panels, pill controls and Very Peri actions. Cards have 16px corners and larger panels have 20px corners. Try another highlight or radius below. Reset restores the defaults.</p>
       <div className="mt-4">
         <ThemePanel />
       </div>
@@ -66,7 +66,7 @@ export default function Page() {
             <TableCell>
               <C>data-accent</C>
             </TableCell>
-            <TableCell>teal, blue, violet, pink, red, orange, amber, green, ink</TableCell>
+            <TableCell>peri, teal, blue, violet, pink, red, orange, amber, green, ink</TableCell>
           </TableRow>
         </TableBody>
       </Table>

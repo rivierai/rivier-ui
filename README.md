@@ -29,6 +29,12 @@ Licensed under Apache 2.0 (`LICENSE`). Changes are dated and there are no versio
   WAI-ARIA pattern rather than adding a package: every dependency is MIT or Apache 2.0 and nothing is hosted. Theme variable names follow the shadcn convention, so
   components written for it take this theme as they are.
 
+## Rivier defaults
+
+The page uses cool grey `#eef1f3`, ink `#2f3a40` and white surfaces. Very Peri `#6667ab` marks the main action and keyboard focus. The dark theme uses `#0b0b0c` and `#17171a` with `#a3a4f0` actions. The default `full` radius pairs pill controls with 16px cards and 20px panels. The site uses Instrument Sans and Geist Mono. Applications supply their own font files.
+
+Existing saved preferences take precedence. Choose `teal` and `sm` to keep the previous accent and control shape. Run `npm run registry` after changing the source so CLI installs and the public registry agree.
+
 ## Use it in a project
 
 The project needs React 19, Tailwind CSS 4 and the `@/` import alias (a Next.js app has all three).
@@ -83,7 +89,7 @@ simply unstyled, with nothing to report it. `doctor prefix=tw` compares with the
 | --- | --- |
 | `data-theme` | `light`, `dark` (or the class `dark`) |
 | `data-radius` | `none`, `sm`, `md`, `lg`, `full` (controls become pills) |
-| `data-accent` | `teal`, `blue`, `violet`, `pink`, `red`, `orange`, `amber`, `green`, `ink` |
+| `data-accent` | `peri`, `teal`, `blue`, `violet`, `pink`, `red`, `orange`, `amber`, `green`, `ink` |
 
 Any colour and any roundness: set `--accent-hue` (0 to 360) and `--accent-chroma` (0 to about 0.25) and
 `--radius` yourself. Lightness is chosen by the theme, so text on the highlight colour keeps its contrast in

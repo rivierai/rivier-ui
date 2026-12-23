@@ -403,7 +403,7 @@ const cues = [{ start: 0, end: 4, text: "Welcome." }, { start: 4, end: 9, text: 
 
 ### card
 
-A flat surface with a hairline edge, and parts for a header, title, description, content and footer.
+A flat, rounded surface and parts for a header, title, description, content and footer.
 
 Use it: Grouping related content: a plan, a stat, a form section. For a grid of unequal cards use bento-grid.
 

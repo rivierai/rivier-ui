@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "A component library for AI-native development: controls, layout, motion, 3D and charts from one theme.",
 };
 
-const defaults: Partial<Theme> = { mode: "system", radius: "sm", accent: "teal" };
+const defaults: Partial<Theme> = { mode: "system", radius: "full", accent: "peri" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
