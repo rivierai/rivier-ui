@@ -58,6 +58,7 @@ readable by an assistant. `registry/ui/button.tsx` and `registry/ui/card.tsx` ar
 - Text: `text-title` once a page, `text-section` for its sections, `text-sm` for the body, controls and card titles
   (`font-semibold`), `text-caption` for what is said quietly, `text-base` for reading. Nothing in a card is larger or louder than
   the section it is in: what needs a look carries a small mark, not a bigger heading.
+- Pointed at: a soft fill (`bg-muted`, `bg-accent`). The outline never darkens and nothing moves.
 - Distance: `p-card` from a card's edge to what is in it, on every side.
 - A row of links or filters is `row-scroll`: one line that scrolls, never a stack of lines.
 - Every root element takes `className` and merges it last with `cn(...)`, and sets `data-slot="<name>"`.

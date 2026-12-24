@@ -133,7 +133,7 @@ export function BentoCell({ className, span = 1, rowSpan = 1, interactive = fals
         SPAN[span],
         ROW_SPAN[rowSpan],
         interactive &&
-          "transition-[translate,border-color] duration-base ease-out hover:-translate-y-0.5 hover:border-border-strong focus-visible:-translate-y-0.5 focus-visible:border-border-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0",
+          "transition-[translate,border-color] duration-base ease-out hover:-translate-y-0.5 hover:bg-muted focus-visible:-translate-y-0.5 focus-visible:border-border-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0",
         className,
       )}
       {...props}
