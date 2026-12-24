@@ -2,6 +2,13 @@
 
 There are no version numbers yet: entries are dated, newest first.
 
+## 2026-12-24
+
+- The roles of text and the distance from an edge are the theme's own: `text-title`, `text-section`, `text-caption` and `p-card`,
+  beside the heights controls already had. Two rules go with them: controls side by side have one height, and nothing in a card
+  is louder than its section.
+- `row-scroll`: a row of links or filters stays on one line and scrolls, with no scrollbar drawn.
+
 ## 2026-12-23
 
 - Added `peri` and made it the default accent. The site, theme provider and registry share Rivier’s light and dark colours.

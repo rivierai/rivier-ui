@@ -53,7 +53,13 @@ readable by an assistant. `registry/ui/button.tsx` and `registry/ui/card.tsx` ar
   thumb, spinner). This is what makes square-to-round work from one attribute.
 - Flat. No `shadow-*` and no gradients as decoration. Use a white panel on the grey page. Use a 1px outline for adjacent surfaces of the same colour. A popover or
   dialog is told apart by its border and the overlay behind it.
-- Heights: `h-control`, `h-control-sm`, `h-control-lg`. Text: `text-sm` for controls, `text-base` for reading.
+- Heights: `h-control`, `h-control-sm`, `h-control-lg`. Controls that stand side by side have the same height: an input, a
+  select and the button that sends them are all `h-control`; `-sm` is for toolbars, never beside a full-height field.
+- Text: `text-title` once a page, `text-section` for its sections, `text-sm` for the body, controls and card titles
+  (`font-semibold`), `text-caption` for what is said quietly, `text-base` for reading. Nothing in a card is larger or louder than
+  the section it is in: what needs a look carries a small mark, not a bigger heading.
+- Distance: `p-card` from a card's edge to what is in it, on every side.
+- A row of links or filters is `row-scroll`: one line that scrolls, never a stack of lines.
 - Every root element takes `className` and merges it last with `cn(...)`, and sets `data-slot="<name>"`.
 - Variants with `cva`, exported as `<name>Variants` when another component may reuse the look.
 - A class kept outside `className`, `cn` and `cva` is kept as a list of two or more (`const nav = "absolute
