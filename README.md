@@ -79,6 +79,20 @@ That covers classes wherever they are kept: in `className`, in `cn` and `cva`, i
 list held in a constant or chosen by a condition. Without the prefix a class makes no CSS at all and the part is
 simply unstyled, with nothing to report it. `doctor prefix=tw` compares with the prefixed source.
 
+## Shared page width and responsive checks
+
+The [theme source](registry/theme/rivier-ui.css) defines `--page` as `85rem`, matching the shared navigation. Use the theme variable for page containers. After changing a token, run `npm run registry`, inspect the generated [theme entry](r/theme.json) and refresh the local showcase with `npm run site:install`.
+
+With the showcase running on port 3320, pass a local Chromium executable to the checks. For example, on macOS with Chrome installed in Applications, run
+
+```sh
+browser="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+npm run smoke -- http://localhost:3320 "$browser"
+npm run check -- url=http://localhost:3320 browser="$browser" foundations grid
+```
+
+The focused checks cover desktop and phone layouts in both writing directions. Confirm the grid can clear a filter, change pages, edit a total and return focus to the edited cell. Run the full suite before publishing changes to other component groups.
+
 ## Theme
 
 ```html
