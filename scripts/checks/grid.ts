@@ -8,6 +8,12 @@ export const route = "/grid";
 
 export async function run(kit: Kit): Promise<void> {
   const { check, keys, text, attr, count, page } = kit;
+  // Headless Chromium does not consistently map platform select-all shortcuts.
+  const selectInput = () => page.evaluate(() => {
+    const field = document.activeElement;
+    if (!(field instanceof HTMLInputElement)) throw new Error("Expected an input to have focus");
+    field.select();
+  });
   const forward = kit.dir === "rtl" ? "ArrowLeft" : "ArrowRight";
 
   const orders = await kit.demo("Orders");
@@ -34,9 +40,7 @@ export async function run(kit: Kit): Promise<void> {
   await kit.sleep(200);
   const filtered = await text(`${orders} [data-slot=data-grid-status]`);
   check(/^\d+ of 57$/.test(filtered) && filtered !== "57 of 57", `data-grid: the filter narrows the rows (${filtered})`);
-  await page.keyboard.down("Control");
-  await page.keyboard.press("a");
-  await page.keyboard.up("Control");
+  await selectInput();
   await page.keyboard.press("Backspace");
   await kit.sleep(150);
   check((await text(`${orders} [data-slot=data-grid-status]`)) === "57 of 57", "data-grid: clearing the filter brings every row back");
@@ -53,9 +57,7 @@ export async function run(kit: Kit): Promise<void> {
   check(await kit.focus(`${grid} [data-cell="2:6"]`), "data-grid: a cell can be focused");
   await keys("Enter");
   check(await kit.focusIs(`${grid} [data-cell="2:6"] input`), "data-grid: Enter on an editable cell opens a field");
-  await page.keyboard.down("Control");
-  await page.keyboard.press("a");
-  await page.keyboard.up("Control");
+  await selectInput();
   await page.keyboard.type("99");
   await keys("Enter");
   check((await text(`${grid} [data-cell="2:6"]`)) === "$99.00", `data-grid: Enter keeps the new value (${await text(`${grid} [data-cell="2:6"]`)})`);
