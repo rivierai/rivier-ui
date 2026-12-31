@@ -11,12 +11,12 @@
     "lucide-react"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/announce",
-    "@rivier-ui/cn",
-    "@rivier-ui/direction",
-    "@rivier-ui/dropdown-menu",
-    "@rivier-ui/use-controllable-state"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/announce.json",
+    "https://ui.rivier.ai/r/cn.json",
+    "https://ui.rivier.ai/r/direction.json",
+    "https://ui.rivier.ai/r/dropdown-menu.json",
+    "https://ui.rivier.ai/r/use-controllable-state.json"
   ],
   "files": [
     {

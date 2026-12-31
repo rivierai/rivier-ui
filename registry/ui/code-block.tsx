@@ -3,7 +3,7 @@
  * @name code-block
  * @category ui
  * @description Code to read and copy: a title or file name, the language, optional line numbers and highlighted lines, a switch between wrapping and scrolling long lines, and a copy button that says when it has copied.
- * @when Showing code, commands or configuration in documentation and answers. Colouring by syntax comes from the project (pass `renderLine` with a highlighter's output); the block works without it. For code to edit, bring an editor (CodeMirror, Monaco); for a short word of code in a sentence use `<code>`.
+ * @when Showing code, commands or configuration in documentation and answers. Name its `language` and it is parsed and coloured with the theme's own colours (see `syntax`); an unknown language stays plain. Pass `renderLine` to draw lines another way. For code to edit, bring an editor (CodeMirror, Monaco); for a short word of code in a sentence use `<code>`.
  * @example
  * <CodeBlock title="Install" language="sh" code={"npm install\nnpm run dev"} />
  * <CodeBlock language="ts" code={source} lineNumbers highlight={[3, 4]} />
@@ -12,6 +12,7 @@ import { Check, Copy, WrapText } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { announce } from "@/lib/announce";
 import { cn } from "@/lib/cn";
+import { useSyntax } from "@/lib/syntax";
 
 export type CodeBlockLabels = { copy: string; copied: string; wrap: string; failed: string };
 const LABELS: CodeBlockLabels = { copy: "Copy the code", copied: "Copied", wrap: "Wrap long lines", failed: "Could not copy" };
@@ -19,25 +20,43 @@ const LABELS: CodeBlockLabels = { copy: "Copy the code", copied: "Copied", wrap:
 export type CodeBlockProps = Omit<ComponentProps<"figure">, "title"> & {
   /** The code as plain text. */
   code: string;
-  /** Its language, shown as a word ("ts", "sh") and set as the class `language-…` for highlighters. */
+  /** Its language ("ts", "sh"): it colours the code, is shown as a word, and is set as the class `language-…`. */
   language?: string;
+  /** Show the language as a word above the code. */
+  showLanguage?: boolean;
   /** A file name or a few words above the code. */
   title?: string;
   lineNumbers?: boolean;
   /** Line numbers (from 1) to mark, as for the lines a step talks about. */
   highlight?: readonly number[];
-  /** Draws one line: return a highlighter's spans. Default: the plain text. */
+  /** Draws one line another way. Default: the text, coloured by its language. */
   renderLine?: (line: string, index: number) => ReactNode;
   /** Start with long lines wrapped instead of scrolling. */
   defaultWrap?: boolean;
   labels?: Partial<CodeBlockLabels>;
 };
 
-export function CodeBlock({ code, language, title, lineNumbers = false, highlight = [], renderLine, defaultWrap = false, labels: given, className, ...props }: CodeBlockProps) {
+export function CodeBlock({ code, language, showLanguage = true, title, lineNumbers = false, highlight = [], renderLine, defaultWrap = false, labels: given, className, ...props }: CodeBlockProps) {
   const labels = { ...LABELS, ...given };
   const [copied, setCopied] = useState(false);
   const [wrap, setWrap] = useState(defaultWrap);
-  const lines = code.replace(/\n$/, "").split("\n");
+  const text = code.replace(/\n$/, "");
+  const lines = text.split("\n");
+  const parsed = useSyntax(text, renderLine ? undefined : language);
+  const coloured = (line: string, index: number): ReactNode => {
+    const pieces = parsed?.[index];
+    // A line still being written is plain until it is parsed again.
+    if (!pieces || pieces.map((piece) => piece.text).join("") !== line) return line;
+    return pieces.map((piece, at) =>
+      piece.color ? (
+        <span key={at} data-syntax="" style={{ color: piece.color }} className={piece.strong ? "font-medium" : undefined}>
+          {piece.text}
+        </span>
+      ) : (
+        piece.text
+      ),
+    );
+  };
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(code);
@@ -52,7 +71,7 @@ export function CodeBlock({ code, language, title, lineNumbers = false, highligh
     <figure data-slot="code-block" className={cn("m-0 flex min-w-0 flex-col overflow-hidden rounded-surface border bg-muted", className)} {...props}>
       <div className="flex items-center gap-2 border-b bg-card px-3 py-1.5">
         {title ? <figcaption className="min-w-0 truncate font-mono text-xs">{title}</figcaption> : null}
-        {language ? <span className="rounded-control bg-muted px-1.5 font-mono text-xs text-muted-foreground">{language}</span> : null}
+        {language && showLanguage ? <span className="rounded-control bg-muted px-1.5 font-mono text-xs text-muted-foreground">{language}</span> : null}
         <span className="ms-auto flex gap-1">
           <button type="button" aria-pressed={wrap} aria-label={labels.wrap} onClick={() => setWrap(!wrap)} className="flex size-8 items-center justify-center rounded-control text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:bg-highlight-soft pointer-coarse:size-10">
             <WrapText aria-hidden="true" className="size-4" />
@@ -74,7 +93,7 @@ export function CodeBlock({ code, language, title, lineNumbers = false, highligh
                     {index + 1}
                   </span>
                 ) : null}
-                <span className="min-w-0 flex-1">{renderLine ? renderLine(line, index) : line || " "}</span>
+                <span className="min-w-0 flex-1">{renderLine ? renderLine(line, index) : line ? coloured(line, index) : " "}</span>
                 {"\n"}
               </span>
             );

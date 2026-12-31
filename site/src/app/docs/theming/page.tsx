@@ -35,7 +35,7 @@ export default function Page() {
       ]}
     >
       <h2 id="try">Try it</h2>
-      <p>The Rivier defaults pair a cool grey page with white panels, pill controls and Very Peri actions. Cards have 16px corners and larger panels have 20px corners. Try another highlight or radius below. Reset restores the defaults.</p>
+      <p>The Rivier defaults pair a cool grey page with white panels, pill controls and Aqua actions. Cards have 16px corners and larger panels have 20px corners. Try another highlight or radius below. Reset restores the defaults.</p>
       <div className="mt-4">
         <ThemePanel />
       </div>
@@ -66,7 +66,7 @@ export default function Page() {
             <TableCell>
               <C>data-accent</C>
             </TableCell>
-            <TableCell>peri, teal, blue, violet, pink, red, orange, amber, green, ink</TableCell>
+            <TableCell>aqua, teal, blue, violet, pink, red, orange, amber, green, ink</TableCell>
           </TableRow>
         </TableBody>
       </Table>

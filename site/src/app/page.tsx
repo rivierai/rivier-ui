@@ -159,7 +159,7 @@ export default function Page() {
         </section>
 
         <section aria-labelledby="start-title" className="mx-auto w-full max-w-page px-(--gutter) pb-20">
-          <div data-theme="dark" className="rounded-surface border bg-background p-8 text-foreground sm:p-12">
+          <div>
             <h2 id="start-title" className="max-w-xl text-2xl font-medium tracking-tight sm:text-3xl">
               Start with one component.
             </h2>

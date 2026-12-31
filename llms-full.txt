@@ -1,0 +1,3794 @@
+# Rivier UI
+
+> React components you copy into a project and own, themed from one place: controls, layout, data grids, charts, dates,
+> flows, conversation, media, motion and 3D. Built on Radix, Tailwind CSS 4 and Motion. Light and dark, any highlight
+> colour, right-to-left safe, checked for WCAG 2.2 AA. Look here for a component before writing one by hand.
+
+Add an item: `npx shadcn@latest add https://ui.rivier.ai/r/<name>.json`. Import it from `@/components/<category>/<name>`; helpers from `@/lib/<name>`.
+Setting a project up: https://ui.rivier.ai/.well-known/agent-skills/rivier-ui/SKILL.md
+
+## Helpers
+
+### announce
+
+Says a message to screen-reader users through one shared live region, politely or at once, without moving focus.
+
+Use it: Something changed that a sighted person can see but no focus change will read out: an item was moved, a filter applied, a total changed, a reply finished. Not for content the person is about to read anyway, and not for errors on a field (use the field's own message). A component that is already a live region (status-line, toaster) does not need it.
+
+```tsx
+announce("Lunch moved to position 2 of 5");
+announce("The connection was lost", "assertive");
+```
+
+### cn
+
+Joins class names and resolves Tailwind conflicts, so a class passed in wins over a component's own.
+
+Use it: Every component uses it. Use it wherever classes are combined conditionally.
+
+```tsx
+cn("px-4 py-2", isActive && "bg-primary", className)
+```
+
+### direction
+
+Tells whether an element reads right to left, and turns "start" and "end" arrow keys and offsets the right way round for it.
+
+Use it: A component handles Left and Right arrow keys, or moves something sideways with a transform, and must work in right-to-left pages. Layout itself needs no code: use logical utilities (ps-, ms-, start-, text-start). To set a direction for part of a page use direction-provider.
+
+```tsx
+function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  const step = inlineStep(event.key, event.currentTarget); // +1 towards the end, -1 towards the start, 0 otherwise
+  if (step !== 0) move(step);
+}
+```
+
+### explainer-spec
+
+The plain-data description of an explainer film (scenes of a title, a chart, a map, a 3D model, a then-and-now comparison, a quote or a caption, each with a length, a transition, captions, a narration cue and a provenance label) and a validator that lists every fault in words.
+
+Use it: An assistant or a project writes a film as JSON and hands it to motion/explainer. Run validateExplainer first and show its faults: each says where the fault is and how to mend it. For a film drawn by hand from React, use film-stage directly.
+
+```tsx
+const spec: ExplainerSpec = {
+  title: "How the river rose",
+  lang: "en",
+  scenes: [
+    { id: "intro", kind: "title", duration: 4, title: "How the river rose", subtitle: "Spring 2026" },
+    {
+      id: "levels", kind: "chart", duration: 8, chart: "line-chart",
+      props: { label: "Water level by day", data: [{ day: 1, level: 2.1 }, { day: 2, level: 2.9 }], x: "day", series: [{ key: "level", label: "Level (m)" }] },
+      captions: [{ start: 0.5, end: 4, text: "The level rose for four days." }],
+      provenance: { kind: "measured", note: "Gauge readings" },
+    },
+  ],
+};
+const faults = validateExplainer(spec); // [] when it is sound
+```
+
+### motion
+
+The motion tokens as numbers for the motion package (easing, durations, a pointer spring), the useMotionSafe gate, and the entrance engine the reveal components share.
+
+Use it: Any component animated with the motion package: take timing from here so it matches the CSS tokens, and gate on useMotionSafe so server markup is the final state. For CSS transitions use the duration-* and ease-out utilities instead.
+
+```tsx
+const safe = useMotionSafe();
+return (
+  <motion.div
+    initial={safe ? { opacity: 0 } : false}
+    animate={{ opacity: 1 }}
+    transition={{ duration: DURATION.slow, ease: EASE }}
+  />
+);
+```
+
+### syntax
+
+Parses code with the grammars editors use (Shiki, TextMate) and gives each line as coloured pieces. The colours are the theme's `--syntax-…` variables, so they follow light, dark and a page of another colour. A grammar is fetched the first time its language is shown.
+
+Use it: Colouring code outside `code-block`, which already uses it. For a language it does not know, and while a grammar is on its way, the text stays plain and in place.
+
+```tsx
+const lines = useSyntax(source, "ts");
+return <pre>{lines ? lines.map((line, i) => <span key={i}>{line.map((p, j) => <span key={j} style={{ color: p.color }}>{p.text}</span>)}{"\n"}</span>) : source}</pre>;
+```
+
+### theme-color
+
+Resolves a theme CSS variable such as "--highlight" to an rgb() string that three.js and canvas code can parse, and re-reads it when the theme changes.
+
+Use it: Anything that cannot use a Tailwind class or `var()`: three.js materials, canvas drawing. In markup use the token classes (`bg-primary`, `fill-chart-1`) instead.
+
+```tsx
+const { "--highlight": highlight, "--foreground": ink } = useThemeColors(["--highlight", "--foreground"]);
+material.color.set(highlight);
+
+// Outside React:
+const border = readThemeColor("--border");
+```
+
+### use-controllable-state
+
+State that a parent may control: it follows `value` when one is given and keeps its own from `defaultValue` when not, calling `onChange` either way.
+
+Use it: Writing a component that should work both controlled (`value` + `onValueChange`) and uncontrolled (`defaultValue`), which every input-like component in the library does. Radix primitives already do this for their own state; use this for state the library adds on top.
+
+```tsx
+function Stepper({ value, defaultValue = 0, onValueChange }: { value?: number; defaultValue?: number; onValueChange?: (value: number) => void }) {
+  const [count, setCount] = useControllableState({ value, defaultValue, onChange: onValueChange });
+  return <button onClick={() => setCount(count + 1)}>{count}</button>;
+}
+```
+
+### use-hotkeys
+
+Binds keyboard shortcuts ("mod+k", "shift+?", "g i") to handlers on the page or on one element, by the key's place for letters so they work on keyboards of every script, left alone while typing in a field; and formats a shortcut for showing ("⌘K" on Apple, "Ctrl+K" elsewhere).
+
+Use it: Shortcuts for frequent actions: opening command, saving, moving between items. Show each one where its action is (kbd, a menu's shortcut slot) and keep a list of them. Do not take keys a screen reader or the browser uses (single letters without a modifier only inside a focused widget; never Tab or the arrows on the page).
+
+```tsx
+useHotkeys("mod+k", () => setOpen(true));
+useHotkeys("g i", () => router.push("/inbox"), { sequenceTimeout: 800 });
+<Kbd>{formatHotkey("mod+k")}</Kbd>
+```
+
+### use-media
+
+Follows an audio or video element (playing, time, duration, buffered, volume, rate, text tracks, waiting, error) as React state, with the actions to drive it, the context player parts share, and time formatting through Intl.
+
+Use it: Building player parts around a `<video>` or `<audio>` element the project renders. video-player, audio-player, captions and scene-strip are built on it; use it directly for a control they do not have. The element stays the source of truth: sources, HLS and DRM are attached to it by the project, and nothing here loads or decodes media.
+
+```tsx
+function Elapsed() {
+  const { state, locale } = useMediaContext("Elapsed");
+  return <span>{formatMediaTime(state.time, locale)}</span>;
+}
+
+// Without a player around it
+const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+const state = useMediaState(audio);
+<audio ref={setAudio} src="/note.mp3" />
+<Button onClick={() => mediaActions(audio).toggle()}>{state.playing ? "Pause" : "Play"}</Button>
+```
+
+### use-size
+
+Measures an element with ResizeObserver and returns its content width and height in whole pixels.
+
+Use it: Drawing to the size of a container: charts, canvases. For layout that only needs to adapt, use container queries (`@container`, `@md:`) instead.
+
+```tsx
+const { ref, width, height } = useSize<HTMLDivElement>();
+return <div ref={ref} className="aspect-video w-full">{width > 0 && <svg width={width} height={height} />}</div>;
+```
+
+## Controls and surfaces
+
+### accessible-icon
+
+Gives an icon that stands alone a name for screen readers, and hides the drawing itself from them.
+
+Use it: An icon that carries meaning with no words beside it and is not itself a control: a status mark in a table cell, a warning beside a figure. An icon-only button or link takes `aria-label` on the control instead; an icon beside its own words is decoration and takes `aria-hidden`; for other words that only a screen reader needs use visually-hidden.
+
+```tsx
+<AccessibleIcon label="Verified"><BadgeCheck strokeWidth={1.5} className="size-4" /></AccessibleIcon>
+```
+
+### accordion
+
+Stacked sections whose content opens and closes under its heading.
+
+Use it: Questions and answers, or long settings where people need a few sections out of many. `type="single"` keeps one open (add `collapsible` so it can be closed again); `type="multiple"` lets several be open. For views that replace each other in one place use tabs. Do not hide content everyone needs.
+
+```tsx
+<Accordion type="single" collapsible defaultValue="shipping">
+  <AccordionItem value="shipping">
+    <AccordionTrigger>How long does delivery take?</AccordionTrigger>
+    <AccordionContent>Two to four working days.</AccordionContent>
+  </AccordionItem>
+  <AccordionItem value="returns">
+    <AccordionTrigger>Can I send it back?</AccordionTrigger>
+    <AccordionContent>Yes, within thirty days.</AccordionContent>
+  </AccordionItem>
+</Accordion>
+```
+
+### alert-dialog
+
+A modal question that must be answered before anything else: a title, what will happen, and two buttons, with focus starting on the safe one and Escape choosing it. It cannot be dismissed by clicking outside.
+
+Use it: Confirming something that cannot be undone or costs something: deleting, leaving with unsaved work, paying. For a window of content use dialog; for a change that can be undone, do it and offer undo-line instead of asking.
+
+```tsx
+<AlertDialog>
+  <AlertDialogTrigger asChild><Button variant="destructive">Delete the project</Button></AlertDialogTrigger>
+  <AlertDialogContent>
+    <AlertDialogHeader>
+      <AlertDialogTitle>Delete the project?</AlertDialogTitle>
+      <AlertDialogDescription>Its 14 files are deleted for everyone. This cannot be undone.</AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Keep it</AlertDialogCancel>
+      <AlertDialogAction variant="destructive" onClick={remove}>Delete</AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+```
+
+### alert
+
+A message in the page with an icon, a title, a description and an optional action. Four variants: info, success, warning, destructive.
+
+Use it: Telling the reader something about the page or the result of an action, in place. For a message that appears and leaves use a toast; for one that needs an answer use a dialog.
+
+```tsx
+<Alert variant="success">
+  <AlertTitle>Payment received</AlertTitle>
+  <AlertDescription>A receipt is on its way to your inbox.</AlertDescription>
+</Alert>
+<Alert variant="destructive">
+  <AlertTitle>The card was declined</AlertTitle>
+  <AlertDescription>Check the number and the expiry date, then try again.</AlertDescription>
+  <AlertAction><Button size="sm" variant="outline">Try again</Button></AlertAction>
+</Alert>
+```
+
+### audio-player
+
+The parts of a sound player around an `<audio>` element: play, a waveform that is also the time bar, time, speed and mute.
+
+Use it: A voice note, a recording, a clip of music or narration a person plays and seeks in. The project gives the element its source and, for the waveform, the peaks (computed ahead of time, or with computePeaks for a short clip); without peaks the bar is a flat line of the same size. Offer a Transcript (from captions) for anything spoken. Nothing plays by itself. For video use video-player; for a plain time bar without a waveform use scrubber.
+
+```tsx
+<AudioPlayer aria-label="Voice note from Ana">
+  <AudioPlayerAudio src="/note.mp3" />
+  <AudioPlayerPlay />
+  <AudioPlayerWaveform peaks={peaks} />
+  <AudioPlayerTime />
+  <AudioPlayerRate />
+  <AudioPlayerMute />
+</AudioPlayer>
+
+// Peaks for a short clip, in the browser
+const peaks = await computePeaks(await (await fetch("/note.mp3")).arrayBuffer(), 64);
+```
+
+### avatar
+
+A round picture of a person or a team, with initials shown until the image loads or when it fails, and a group that overlaps.
+
+Use it: Showing who something belongs to. Always give AvatarFallback initials; give AvatarImage an alt (the name), or alt="" when the name is printed next to it.
+
+```tsx
+<Avatar size="lg">
+  <AvatarImage src="/people/hana.jpg" alt="Hana Ito" />
+  <AvatarFallback>HI</AvatarFallback>
+</Avatar>
+<AvatarGroup aria-label="Team">
+  <Avatar><AvatarFallback>AK</AvatarFallback></Avatar>
+  <Avatar><AvatarFallback>BL</AvatarFallback></Avatar>
+  <Avatar><AvatarFallback>+3</AvatarFallback></Avatar>
+</AvatarGroup>
+```
+
+### badge
+
+A small label for a status, a count or a category. Six variants and an optional leading dot.
+
+Use it: Marking a state or a tag next to other content. It is not clickable: for a removable or selectable chip use a button with size "sm".
+
+```tsx
+<Badge>New</Badge>
+<Badge variant="soft">Beta</Badge>
+<Badge variant="success" dot>Live</Badge>
+<Badge variant="outline">Draft</Badge>
+```
+
+### bottom-sheet
+
+A panel that rises from the bottom edge, rests at one of several heights (snap points), and can be dragged between them or down to dismiss, with a keyboard handle that does the same.
+
+Use it: Phones first: details, filters, a picker or a secondary task that should stay within reach of the thumb and may be peeked at before it is opened fully. With `modal={false}` it stays open while the page behind is used (a player, a route summary). For a panel from a side edge, or one with no snap points on a desktop, use sheet; for a short decision use dialog; beside the content on wide screens use dock. Always give it a BottomSheetTitle (add className="sr-only" to hide it). Opened by state with no BottomSheetTrigger, focus does not return on close: refocus the opener in `onCloseAutoFocus` on BottomSheetContent.
+
+```tsx
+<BottomSheet snapPoints={[0.4, 0.9]}>
+  <BottomSheetTrigger asChild><Button variant="outline">Details</Button></BottomSheetTrigger>
+  <BottomSheetContent>
+    <BottomSheetHandle />
+    <BottomSheetHeader>
+      <BottomSheetTitle>Saturday</BottomSheetTitle>
+      <BottomSheetDescription>Three things planned.</BottomSheetDescription>
+    </BottomSheetHeader>
+    <BottomSheetBody>…</BottomSheetBody>
+    <BottomSheetFooter>
+      <BottomSheetClose asChild><Button>Done</Button></BottomSheetClose>
+    </BottomSheetFooter>
+  </BottomSheetContent>
+</BottomSheet>
+
+// Controlled, in pixels and rems, staying open while the page is used
+<BottomSheet open={open} onOpenChange={setOpen} snapPoints={["6rem", "320px", 1]} snap={snap} onSnapChange={setSnap} modal={false} dismissible={false}>
+  …
+</BottomSheet>
+```
+
+### breadcrumb
+
+The path from the top of the site to the current page, as links with separators.
+
+Use it: Pages nested three or more levels deep, above the page title. The last item is the current page: a BreadcrumbPage, not a link. For moving between sibling pages use tabs or the navbar. With a router link, pass it through `asChild`.
+
+```tsx
+<Breadcrumb>
+  <BreadcrumbList>
+    <BreadcrumbItem><BreadcrumbLink href="/">Home</BreadcrumbLink></BreadcrumbItem>
+    <BreadcrumbSeparator />
+    <BreadcrumbItem><BreadcrumbLink href="/projects">Projects</BreadcrumbLink></BreadcrumbItem>
+    <BreadcrumbSeparator />
+    <BreadcrumbItem><BreadcrumbPage>Atlas</BreadcrumbPage></BreadcrumbItem>
+  </BreadcrumbList>
+</Breadcrumb>
+```
+
+### button-group
+
+Buttons joined into one block with shared edges (rounded only at the ends), side by side or stacked, with an optional piece of text or a separator between them.
+
+Use it: Related actions that belong together: a split button (an action and its menu), zoom out and in, previous and next. For a choice of one use segmented-control or toggle-group; for a set of commands over content use toolbar.
+
+```tsx
+<ButtonGroup aria-label="Zoom">
+  <Button variant="outline" size="icon" aria-label="Zoom out"><Minus /></Button>
+  <ButtonGroupText>100%</ButtonGroupText>
+  <Button variant="outline" size="icon" aria-label="Zoom in"><Plus /></Button>
+</ButtonGroup>
+```
+
+### button
+
+A button, or a link that looks like one. Five variants, three sizes, a loading state.
+
+Use it: Any action. One "solid" per view for the main action; "outline" or "ghost" for the rest; "destructive" only for deleting.
+
+```tsx
+<Button>Save</Button>
+<Button variant="outline" size="sm">Cancel</Button>
+<Button asChild><a href="/pricing">See pricing</a></Button>
+<Button loading>Saving</Button>
+```
+
+### calendar
+
+A month grid for choosing a day, several days or a range of days, with days that can be unavailable for a stated reason and days that carry a mark. Days are plain "YYYY-MM-DD" strings, so no time zone can move them.
+
+Use it: Choosing dates where seeing the month matters: a booking, a stay, a deadline. It stays on the page; to open it from a field use date-picker. Never use the browser's native date input beside it. For a date far in the past that the person knows by heart (a birthday) three plain fields are quicker. Pass `locale` (the page's language) so that names, numerals and the first day of the week are right; without it the calendar is in English.
+
+```tsx
+// One day (uncontrolled), with days that cannot be chosen and days that carry a word
+<Calendar
+  locale="en-GB"
+  defaultValue="2026-11-14"
+  min="2026-11-01"
+  disabled={(day) => (closed.has(day) ? "nothing open" : false)}
+  marks={(day) => (busy.has(day) ? "busy" : undefined)}
+/>
+
+// A range (controlled), two months where there is room
+const [stay, setStay] = useState<CalendarRange>({ start: null, end: null });
+<Calendar mode="range" value={stay} onValueChange={setStay} numberOfMonths={2} locale="en-GB" />
+
+// Several days, and its own layout with a footer
+<Calendar mode="multiple" defaultValue={["2026-11-03", "2026-11-05"]}>
+  <CalendarPrevious />
+  <CalendarNext />
+  <CalendarMonths />
+  <p className="px-1 pt-2 text-sm text-muted-foreground">A dot marks a busy day.</p>
+</Calendar>
+```
+
+### captions
+
+Captions drawn by the page instead of the browser, on a solid ground that reads on any picture, and a transcript: every line of a clip as a list that can be pressed to go there.
+
+Use it: Inside video-player (Captions sits above the controls and moves with them) or beside audio-player (Transcript, or Captions with `inline`). Captions are for people who cannot hear the sound; a Transcript is also the alternative for people who cannot see or play it, so offer one for anything spoken. The lines come from a caption track of the media element (`<track kind="captions">`), or from `cues` the project passes. Not a live region: with the sound on, a screen reader would talk over it.
+
+```tsx
+// In a video player: the lines of the element's caption track
+<VideoPlayer aria-label="Loading the kiln" defaultCaptions>
+  <VideoPlayerVideo src="/kiln.mp4"><track kind="captions" src="/kiln.en.vtt" srcLang="en" label="English" /></VideoPlayerVideo>
+  <Captions />
+  <VideoPlayerControls>…</VideoPlayerControls>
+</VideoPlayer>
+
+// Beside an audio player: cues from the project, as a transcript
+const cues = [{ start: 0, end: 4, text: "Welcome." }, { start: 4, end: 9, text: "This is the yard." }];
+<AudioPlayer aria-label="A walk through the yard">
+  <AudioPlayerAudio src="/yard.mp3" />
+  <AudioPlayerPlay /> <AudioPlayerWaveform peaks={peaks} />
+  <Transcript cues={cues} aria-label="Transcript" lang="en" />
+</AudioPlayer>
+```
+
+### card
+
+A flat, rounded surface and parts for a header, title, description, content and footer.
+
+Use it: Grouping related content: a plan, a stat, a form section. For a grid of unequal cards use bento-grid.
+
+```tsx
+<Card>
+  <CardHeader>
+    <CardTitle>Usage</CardTitle>
+    <CardDescription>This month</CardDescription>
+  </CardHeader>
+  <CardContent>1,204 requests</CardContent>
+  <CardFooter><Button size="sm">Details</Button></CardFooter>
+</Card>
+```
+
+### carousel
+
+A row of slides that is scrolled sideways one at a time (or a few at a time), with previous and next buttons, dots or a count, keys, and an optional autoplay that always has a pause button.
+
+Use it: A handful of pictures or cards of equal weight where one (or a few) is enough at a time: the photos of a place, featured items, quotes. It is the browser's own scrolling with CSS scroll snap, so a swipe, a trackpad and momentum work as they do everywhere, right-to-left pages mirror by themselves and nothing moves under reduced motion; no carousel package is used (Embla, MIT, moves slides with transforms on its own engine, which this does not need). Set how many slides show with a basis on the slides (`className="basis-1/2 md:basis-1/3"`). Do not hide content a person must read in a carousel, and do not autoplay anything with text to read. For looking at pictures large use gallery with lightbox; for scenes of a clip use scene-strip; for thousands of items use virtual-list.
+
+```tsx
+<Carousel aria-label="Rooms">
+  <CarouselViewport>
+    {rooms.map((room) => (
+      <CarouselSlide key={room.id}>
+        <img src={room.picture} alt={room.name} className="aspect-video w-full object-cover" />
+      </CarouselSlide>
+    ))}
+  </CarouselViewport>
+  <div className="flex items-center justify-between gap-2">
+    <CarouselPrevious />
+    <CarouselDots />
+    <CarouselNext />
+  </div>
+</Carousel>
+
+// Controlled, three to a view on wide screens, with a count; and one that plays by itself
+<Carousel index={index} onIndexChange={setIndex} aria-label="Featured">
+  <CarouselViewport>{cards.map((card) => <CarouselSlide key={card.id} className="basis-full md:basis-1/3">…</CarouselSlide>)}</CarouselViewport>
+  <CarouselPrevious /> <CarouselCount /> <CarouselNext />
+</Carousel>
+<Carousel autoplay={5000} loop aria-label="Highlights">
+  <CarouselViewport>…</CarouselViewport>
+  <CarouselPlayPause /> <CarouselPrevious /> <CarouselNext />
+</Carousel>
+```
+
+### certainty-legend
+
+A small key of three or four named classes (how sure something is, or any other kind), each with its own pattern as well as its own colour, where each class can be switched off and on.
+
+Use it: A scene, a map, a drawing or a chart marks its parts by class and the reader needs the key and a way to hide a class: what is recorded, what is worked out, what is a guess. The project supplies the names; the legend reports which classes are shown (`onValueChange`) and the project applies that to its own scene. Use CertaintySwatch to draw the same pattern in the scene's own key or in a caption. The pattern is what tells classes apart for someone who cannot tell the colours apart, so use it in the scene too. For filters with no key use chip; for the series of a chart, the chart's own legend.
+
+```tsx
+const classes = [
+  { id: "recorded", label: "Recorded", description: "Measured on site" },
+  { id: "inferred", label: "Inferred", description: "Worked out from what remains" },
+  { id: "imagined", label: "Imagined", description: "A guess, drawn to complete the picture" },
+];
+<CertaintyLegend aria-label="How sure each part is" classes={classes} defaultValue={["recorded", "inferred", "imagined"]} onValueChange={(shown) => scene.show(shown)} />
+
+// The same pattern elsewhere
+<CertaintySwatch pattern="hatch" tone={2} />
+```
+
+### checkbox
+
+A checkbox with checked, unchecked and indeterminate states.
+
+Use it: Choosing any number of options, or agreeing to something that is submitted with a form. For a setting that applies at once use switch; for exactly one of several use radio-group.
+
+```tsx
+<Label><Checkbox defaultChecked /> Email me product news</Label>
+<Checkbox checked="indeterminate" aria-label="Select all rows" />
+```
+
+### chip
+
+A small pill for one short value: a filter that is on and can be removed, a suggestion to press, or one of a set of choices that can be switched on and off.
+
+Use it: Filters in effect above a list (Chip with ChipRemove), suggested replies or refinements under a message or a search (ChipButton), and choosing one or several short options such as moods, tags or times of day (ChipGroup). For a status that cannot be pressed use badge; for two to five views of the same thing use segmented-control; for long labels use checkboxes or radio-group.
+
+```tsx
+// Filters in effect
+<Chip>Under 50 <ChipRemove aria-label="Remove the filter: under 50" onClick={clearPrice} /></Chip>
+
+// Suggestions
+<ChipButton onClick={() => ask("Only this weekend")}>Only this weekend</ChipButton>
+
+// A set of choices: several can be on (type="multiple") or one (type="single")
+<ChipGroup type="multiple" defaultValue={["calm"]} aria-label="Mood">
+  <ChipGroupItem value="calm">Calm</ChipGroupItem>
+  <ChipGroupItem value="lively">Lively</ChipGroupItem>
+</ChipGroup>
+```
+
+### code-block
+
+Code to read and copy: a title or file name, the language, optional line numbers and highlighted lines, a switch between wrapping and scrolling long lines, and a copy button that says when it has copied.
+
+Use it: Showing code, commands or configuration in documentation and answers. Name its `language` and it is parsed and coloured with the theme's own colours (see `syntax`); an unknown language stays plain. Pass `renderLine` to draw lines another way. For code to edit, bring an editor (CodeMirror, Monaco); for a short word of code in a sentence use `<code>`.
+
+```tsx
+<CodeBlock title="Install" language="sh" code={"npm install\nnpm run dev"} />
+<CodeBlock language="ts" code={source} lineNumbers highlight={[3, 4]} />
+```
+
+### collapsible
+
+One section of content that opens and closes under a button that says whether it is open: the disclosure pattern.
+
+Use it: Hiding detail that only some people need: more options, the rest of a long answer, a transcript. For several such sections in a column use accordion; for a menu of actions use dropdown-menu.
+
+```tsx
+<Collapsible>
+  <CollapsibleTrigger>More options</CollapsibleTrigger>
+  <CollapsibleContent>…</CollapsibleContent>
+</Collapsible>
+```
+
+### color-picker
+
+A colour chosen in OKLCH (lightness, chroma, hue: even steps the eye sees as even): a field of lightness and chroma to point at, a slider for each of the three that the keys drive, swatches of the project's colours, and the value as text that can be typed, in OKLCH or hex.
+
+Use it: Choosing a brand colour, a highlight, a label colour. To choose among a few fixed colours use toggle-group or radio-group with swatches; for the theme's highlight use theme-provider (its accent hue and chroma are this picker's).
+
+```tsx
+<ColorPicker aria-label="Label colour" defaultValue="oklch(0.62 0.17 250)" swatches={["oklch(0.62 0.17 250)", "oklch(0.7 0.15 150)", "#d95926"]} />
+```
+
+### combobox
+
+A select with a search field: a button that shows the choice and opens a list that narrows as one types.
+
+Use it: Choosing one value from a list too long to scan: a country, a city, a person, a product. Under about eight options use select (or radio-group, or segmented-control for two to five); for running actions rather than choosing a value use command; for several values use chip or checkboxes. Name the trigger with a Label (`htmlFor` its `id`) or `aria-label`. Each item's `value` is what is stored; what is typed is matched against the item's text.
+
+```tsx
+const CITIES = [{ value: "lis", label: "Lisbon" }, { value: "opo", label: "Porto" }];
+const [city, setCity] = useState("");
+
+<Combobox value={city} onValueChange={setCity} name="city">
+  <ComboboxTrigger aria-label="City" className="w-56">
+    <ComboboxValue placeholder="Choose a city">{CITIES.find((item) => item.value === city)?.label}</ComboboxValue>
+  </ComboboxTrigger>
+  <ComboboxContent aria-label="Cities">
+    <ComboboxInput placeholder="Search cities" />
+    <ComboboxList>
+      <ComboboxEmpty>No city found.</ComboboxEmpty>
+      {CITIES.map((item) => (
+        <ComboboxItem key={item.value} value={item.value}>{item.label}</ComboboxItem>
+      ))}
+    </ComboboxList>
+  </ComboboxContent>
+</Combobox>
+```
+
+### command
+
+A command palette: a search field over a filtered, keyboard-driven list of actions, inline or in a dialog.
+
+Use it: Fast access to many actions or pages by typing (the Ctrl/Cmd+K palette), or a searchable list inside a popover. For a handful of actions use dropdown-menu. CommandDialog is usually opened by a shortcut, with no trigger, so focus has nowhere to return: remember the opener (`opener.current = document.activeElement` before opening) and refocus it in `onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus(); }}`.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<Button variant="outline" onClick={() => setOpen(true)}>Search</Button>
+<CommandDialog open={open} onOpenChange={setOpen}>
+  <CommandInput placeholder="Type a command" />
+  <CommandList>
+    <CommandEmpty>Nothing found.</CommandEmpty>
+    <CommandGroup heading="Pages">
+      <CommandItem onSelect={() => setOpen(false)}>Dashboard</CommandItem>
+      <CommandItem onSelect={() => setOpen(false)}>Settings <CommandShortcut>Ctrl ,</CommandShortcut></CommandItem>
+    </CommandGroup>
+    <CommandSeparator />
+    <CommandGroup heading="Account">
+      <CommandItem onSelect={() => setOpen(false)}>Sign out</CommandItem>
+    </CommandGroup>
+  </CommandList>
+</CommandDialog>
+```
+
+### compare-slider
+
+Two layers of the same size, one over the other, with a divider that is dragged or moved with the keyboard to show more of one and less of the other: then and now, before and after.
+
+Use it: Comparing two views of the same thing in the same frame: two pictures, two maps, two 3D viewers, any two children. Each side has a visible name. The divider is a slider, so it works without dragging. The frame is drawn left to right in every language (a picture is not mirrored in a right-to-left page), so the first layer is always on the left and the arrow keys move the divider the way they point. For two things that are not the same view use two cards side by side; for many pictures use gallery or carousel.
+
+```tsx
+<CompareSlider aspect={16 / 9} labels={{ first: "1930", second: "Today" }} aria-label="The square in 1930 and today">
+  <CompareSliderFirst><img src="/square-1930.jpg" alt="The square in 1930: a tram stop and a kiosk" /></CompareSliderFirst>
+  <CompareSliderSecond><img src="/square-today.jpg" alt="The square today: trees and a fountain" /></CompareSliderSecond>
+  <CompareSliderLabels />
+  <CompareSliderHandle />
+</CompareSlider>
+
+// Controlled, with any two children
+<CompareSlider value={split} onValueChange={setSplit} labels={{ first: "Survey", second: "Reconstruction" }} aria-label="Survey and reconstruction">
+  <CompareSliderFirst><SurveyView /></CompareSliderFirst>
+  <CompareSliderSecond><ReconstructionView /></CompareSliderSecond>
+  <CompareSliderLabels />
+  <CompareSliderHandle />
+</CompareSlider>
+```
+
+### compare-table
+
+Two to four things side by side, attribute by attribute: a table whose first column (the attribute names) stays in view while the things scroll sideways inside it on narrow screens.
+
+Use it: Helping someone choose between a few similar things: plans, products, places, quotes. Give every thing the same rows, in the same order. For plain rows of data use table; for more than four things let people pick which to compare first; for one thing's details use a description list or card.
+
+```tsx
+<CompareTable label="Compare the two plans" columns={2} onlyDifferences={onlyDifferences}>
+  <CompareHeader corner="Plan">
+    <CompareColumn><CompareColumnTitle>Starter</CompareColumnTitle><Button size="sm">Choose</Button></CompareColumn>
+    <CompareColumn><CompareColumnTitle>Team</CompareColumnTitle><Button size="sm">Choose</Button></CompareColumn>
+  </CompareHeader>
+  <CompareGroup title="Basics">
+    <CompareRow label="Price a month">
+      <CompareCell value={12} best>€12</CompareCell>
+      <CompareCell value={29}>€29</CompareCell>
+    </CompareRow>
+    <CompareRow label="Support">
+      <CompareCell value="email">By email</CompareCell>
+      <CompareCell value="email">By email</CompareCell>
+    </CompareRow>
+  </CompareGroup>
+</CompareTable>
+```
+
+### composer
+
+The box a person writes a message in: a field that grows with the text, a list of attachments, and a toolbar with slots for an attach button, a voice button and send (which becomes stop while a reply is on its way).
+
+Use it: Under a thread, or anywhere a person sends free text to an assistant or to other people. It owns the text and the keys (Enter sends, Shift+Enter makes a new line, nothing is sent while an input method is composing); the project owns the files, the microphone and the sending. For one line with no attachments (a search box) use input-group; for a long form field use textarea.
+
+```tsx
+<Composer onSubmit={send} busy={replying} onStop={stop}>
+  <ComposerAttachments aria-label="Attachments">
+    {files.map((file) => (
+      <ComposerAttachment key={file.name} onRemove={() => remove(file)} removeLabel={`Remove ${file.name}`}>{file.name}</ComposerAttachment>
+    ))}
+  </ComposerAttachments>
+  <ComposerInput aria-label="Message" placeholder="Ask anything" />
+  <ComposerToolbar>
+    <ComposerAttachButton aria-label="Attach a file" onFiles={add} accept="image/*" multiple />
+    <ComposerVoiceButton pressed={listening} onPressedChange={setListening} />
+    <ComposerSubmit />
+  </ComposerToolbar>
+</Composer>
+```
+
+### consent
+
+Asks permission before something is switched on or shared: what is asked for, item by item, each optional one with its own switch that starts off, and two equal buttons to allow or decline. As a sheet (ConsentSheet) or in the page (ConsentPanel).
+
+Use it: Before sharing a person's data with another party, connecting an account, turning on an assistant or a feature that reads their content, or using a device permission. One consent per purpose, in plain words, at the moment it is needed. Nothing is pre-ticked and declining is as easy as allowing. For a yes or no about an action the person just started (delete, leave) use dialog; for a cookie notice use the same parts in a ConsentPanel.
+
+```tsx
+<ConsentSheet side="bottom" defaultValue={[]} onAccept={(granted) => connect(granted)} onDecline={skip} onDismiss={skip}>
+  <ConsentTrigger asChild><Button>Connect calendar</Button></ConsentTrigger>
+  <ConsentContent>
+    <ConsentHeader>
+      <ConsentTitle>Let the planner see your calendar?</ConsentTitle>
+      <ConsentDescription>It is used to avoid times when you are busy. You can stop this in Settings at any time.</ConsentDescription>
+    </ConsentHeader>
+    <ConsentScopes>
+      <ConsentScope value="busy" title="Busy times" description="When you are busy, without what the events are." required requiredLabel="Always needed" />
+      <ConsentScope value="titles" title="Event names" description="So that suggestions can mention what you have planned." />
+    </ConsentScopes>
+    <ConsentDetails summary="How this is stored">Kept for 30 days, never sold, deleted when you disconnect.</ConsentDetails>
+    <ConsentFooter>
+      <ConsentDecline>Do not allow</ConsentDecline>
+      <ConsentAccept>Allow</ConsentAccept>
+    </ConsentFooter>
+  </ConsentContent>
+</ConsentSheet>
+```
+
+### context-menu
+
+A menu of actions that opens at the pointer on right-click, and on a long press on touch screens: items, checkbox and radio items, labels, separators, sub-menus and a shortcut slot.
+
+Use it: Shortcuts to actions on a thing in a dense interface (a file, a row, a canvas object). Nothing shows that it exists, so every action in it must also be reachable another way; for a visible button use dropdown-menu.
+
+```tsx
+<ContextMenu>
+  <ContextMenuTrigger className="flex h-32 items-center justify-center rounded-surface border border-dashed text-sm">
+    Right-click, or press and hold
+  </ContextMenuTrigger>
+  <ContextMenuContent>
+    <ContextMenuItem>Open <ContextMenuShortcut>Enter</ContextMenuShortcut></ContextMenuItem>
+    <ContextMenuCheckboxItem checked>Pinned</ContextMenuCheckboxItem>
+    <ContextMenuSub>
+      <ContextMenuSubTrigger>Label</ContextMenuSubTrigger>
+      <ContextMenuSubContent>
+        <ContextMenuRadioGroup value="none">
+          <ContextMenuRadioItem value="none">None</ContextMenuRadioItem>
+          <ContextMenuRadioItem value="urgent">Urgent</ContextMenuRadioItem>
+        </ContextMenuRadioGroup>
+      </ContextMenuSubContent>
+    </ContextMenuSub>
+    <ContextMenuSeparator />
+    <ContextMenuItem variant="destructive">Delete</ContextMenuItem>
+  </ContextMenuContent>
+</ContextMenu>
+```
+
+### countdown
+
+The time left until a moment, as text that counts down ("4 min 12 s"), announced to screen-reader users only at the moments the project lists.
+
+Use it: Something the person holds for a limited time: a reserved seat, a price that is kept, a code that expires, a session about to end. Say what happens at the end and offer a way to get more time beside it. Not for decoration or pressure: a countdown that restarts or means nothing is a dark pattern. For progress through a known amount of work use progress.
+
+```tsx
+<p>
+  Your seats are held for{" "}
+  <Countdown
+    to={hold.expiresAt}
+    locale="en"
+    thresholds={[300, 60]}
+    announceAt={(_, left) => `${left} left to finish booking`}
+    onExpire={release}
+    expiredLabel="no longer: the hold has ended"
+  />
+</p>
+```
+
+### currency-input
+
+An amount of money typed the way the locale writes it (its decimal mark, its grouping, its symbol before or after), shown formatted when the field is left, kept as a plain number, with Up and Down to step it and a range it is held to.
+
+Use it: Prices, budgets, transfers, any amount in a currency. Also numbers with a unit through `unit` instead of `currency` (kilograms, percent). For a small whole number with buttons use number-stepper; for a range use slider.
+
+```tsx
+<CurrencyInput aria-label="Budget" currency="EUR" locale="de-DE" defaultValue={1250.5} min={0} name="budget" />
+```
+
+### data-grid
+
+A table of records a person works in: sorting by one or several columns, a filter per column and a search across all, grouping with totals, columns pinned to the start, shown and hidden, rows chosen by checkbox, pages or a window of rows for thousands, and cells edited in place; one tab stop and arrow keys from cell to cell, to the WAI-ARIA grid pattern.
+
+Use it: Lists of records that are sorted, narrowed, compared and changed: orders, accounts, files, results. For a few rows to read use table; for side-by-side comparison of two to four things use compare-table; for an endless feed use virtual-list.
+
+```tsx
+<DataGrid
+  label="Orders"
+  rows={orders}
+  rowId={(order) => order.id}
+  columns={[
+    { key: "id", header: "Order", pin: "start", width: 110 },
+    { key: "customer", header: "Customer" },
+    { key: "status", header: "Status" },
+    { key: "total", header: "Total", type: "number", aggregate: "sum", editable: true },
+  ]}
+  selectable
+  pageSize={20}
+  onCellEdit={(id, key, value) => save(id, key, value)}
+/>
+```
+
+### date-picker
+
+A button that shows a date, or a range of dates, and opens a calendar in a popover to choose it; or a field the date is typed into, with the calendar beside it. Values are "YYYY-MM-DD" strings.
+
+Use it: A date or a stay inside a form or a toolbar, where a calendar that is always open would take too much room. When the calendar is the main thing on the screen use calendar itself. Never the browser's native date input. Name the button by passing `aria-labelledby` with the id of its visible label: the chosen date is added to the name. Where the date is known before the calendar is opened (a birthday, a date read off a document, one years away) use the typed field: DatePickerField with DatePickerInput and DatePickerOpen.
+
+```tsx
+// One day, uncontrolled, submitted with a form as "date"
+<p id="date-label">Date</p>
+<DatePicker defaultValue="2026-11-14" name="date" locale="en-GB">
+  <DatePickerTrigger aria-labelledby="date-label" placeholder="Choose a date" />
+  <DatePickerCalendar min="2026-11-01" disabled={(day) => (closed.has(day) ? "nothing open" : false)} />
+</DatePicker>
+
+// A range, controlled, two months where there is room
+const [stay, setStay] = useState<CalendarRange>({ start: null, end: null });
+<DateRangePicker value={stay} onValueChange={setStay} startName="from" endName="to" locale="en-GB">
+  <DatePickerTrigger aria-label="Stay" placeholder="Arrival – departure" />
+  <DatePickerCalendar numberOfMonths={2} />
+</DateRangePicker>
+
+// One day, typed in the locale's order of digits or chosen from the calendar
+<p id="due-label">Due</p>
+<DatePicker name="due" locale="en-GB">
+  <DatePickerField>
+    <DatePickerInput aria-labelledby="due-label" min="2026-11-01" onReject={(typed) => setError(`${typed} is not a date that can be chosen.`)} />
+    <DatePickerOpen />
+  </DatePickerField>
+  <DatePickerCalendar min="2026-11-01" />
+</DatePicker>
+```
+
+### dialog
+
+A modal window over a dimmed page, with parts for a header, title, description and footer.
+
+Use it: A short task or a decision that must be finished or dismissed before going on. For a panel from an edge (menus, filters, details) use sheet; for something small attached to a control use popover. Always give it a DialogTitle (add className="sr-only" to hide it). Opened by a DialogTrigger, focus returns to that trigger on close. Opened by state with no trigger (a shortcut, a menu item), Radix has nothing to return to: remember the opener (`opener.current = document.activeElement` before opening) and refocus it in `onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus(); }}` on DialogContent.
+
+```tsx
+<Dialog>
+  <DialogTrigger asChild><Button variant="outline">Rename</Button></DialogTrigger>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Rename project</DialogTitle>
+      <DialogDescription>The address of the project does not change.</DialogDescription>
+    </DialogHeader>
+    <input aria-label="Name" defaultValue="Atlas" className="h-control rounded-control border border-input px-3 text-base" />
+    <DialogFooter>
+      <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+      <Button>Save</Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+```
+
+### direction-provider
+
+Sets the reading direction (left to right, or right to left) for everything inside it: the `dir` attribute for layout and text, and the context Radix-based components read for arrow keys and placement.
+
+Use it: Once around the app, with the direction of the current language, in any product that has or may get a right-to-left language (Arabic, Hebrew, Persian, Urdu, Dhivehi). Also around one part of a page in the other direction. A product in one left-to-right language does not need it. Put `dir` on <html> as well (the provider's own element covers only what is inside it; menus and dialogs are portalled to <body>). For people's own words in an unknown language use `dir="auto"` on that element instead.
+
+```tsx
+// app/layout.tsx
+const dir = directionOf(locale); // "rtl" for "ar", "he", "fa", "ur", "dv" …
+<html lang={locale} dir={dir}>
+  <body>
+    <DirectionProvider dir={dir}>{children}</DirectionProvider>
+  </body>
+</html>
+
+// anywhere below
+const dir = useDirection();
+```
+
+### dock
+
+A layout of main content with a panel docked beside it that stays while the person works: the panel can be resized with a splitter, collapsed to a slim bar, and on narrow containers gives way to a bar at the bottom.
+
+Use it: A working surface that belongs beside the content and is not modal: a plan next to a conversation, an inspector next to a canvas, details next to a list. For a panel that covers the page for a moment use sheet; for two fixed columns with no resizing use split. Write the parts in reading order: DockMain, DockResizer, DockPanel for a panel at the end; DockPanel, DockResizer, DockMain with side="start". Below 42rem of its own width (another width with `stackBelow`) the panel and splitter are hidden and DockBar shows at the bottom: open the panel's content in a bottom-sheet from `onOpenStacked`. Where the content ends in a region that must stay lowest (a composer), put a second DockBar inside DockMain above that region with `show="stacked"`, and give the one after the panel `show="collapsed"`. Give the Dock a height (it fills its parent).
+
+```tsx
+<Dock defaultSize={32} minSize={24} maxSize={50} className="h-[32rem]">
+  <DockMain>…the conversation…</DockMain>
+  <DockResizer aria-label="Resize the plan" />
+  <DockPanel aria-label="Plan">
+    <DockCollapse aria-label="Hide the plan"><PanelRightClose /></DockCollapse>
+    …the plan…
+  </DockPanel>
+  <DockBar onOpenStacked={() => setSheetOpen(true)}>Plan · 3 stops</DockBar>
+</Dock>
+
+// Controlled, in pixels, at the start
+<Dock side="start" unit="px" size={width} onSizeChange={setWidth} minSize={240} maxSize={480} collapsed={hidden} onCollapsedChange={setHidden}>…</Dock>
+
+// Stacks below 56rem; on a narrow dock the bar sits above the composer, not under it
+<Dock stackBelow={56} className="h-[32rem]">
+  <DockMain className="flex flex-col">
+    <div className="min-h-0 flex-1 overflow-y-auto">…the conversation…</div>
+    <DockBar show="stacked" onOpenStacked={() => setSheetOpen(true)}>Plan · 3 stops</DockBar>
+    <footer>…the composer…</footer>
+  </DockMain>
+  <DockResizer aria-label="Resize the plan" />
+  <DockPanel aria-label="Plan">…</DockPanel>
+  <DockBar show="collapsed">Plan · 3 stops</DockBar>
+</Dock>
+```
+
+### dropdown-menu
+
+A menu of actions that opens from a button: items, checkbox and radio items, labels, separators, sub-menus and a shortcut slot.
+
+Use it: A list of actions or options behind one button (an account menu, "more" on a row). For choosing one value in a form use select; for actions on right-click use context-menu; for free content use popover. An icon-only trigger needs an `aria-label`.
+
+```tsx
+<DropdownMenu>
+  <DropdownMenuTrigger asChild><Button variant="outline">Options</Button></DropdownMenuTrigger>
+  <DropdownMenuContent align="start">
+    <DropdownMenuLabel>Project</DropdownMenuLabel>
+    <DropdownMenuItem>Rename <DropdownMenuShortcut>F2</DropdownMenuShortcut></DropdownMenuItem>
+    <DropdownMenuCheckboxItem checked>Show in sidebar</DropdownMenuCheckboxItem>
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>Move to</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <DropdownMenuRadioGroup value="work">
+          <DropdownMenuRadioItem value="work">Work</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="archive">Archive</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
+```
+
+### dropzone
+
+A place to choose files to upload, by dropping them, pasting them or pressing a button, and the rows that show each file's progress with slots for pause, resume, retry and remove.
+
+Use it: Adding pictures, documents or other files where progress matters: a listing's photos, attachments, an import. It contains no upload engine: the project uploads (plain, or resumable such as tus) and tells each row its state and progress. For one small file in a form, an input with type="file" is enough. Name the dropzone with `aria-label` or `aria-labelledby`, and word rejected files yourself from the reason given to `onReject`.
+
+```tsx
+<Dropzone accept="image/*" maxSize={10_000_000} onFiles={start} onReject={explain} aria-label="Add pictures">
+  <DropzoneHint>Drop pictures here, or</DropzoneHint>
+  <DropzoneButton>Choose pictures</DropzoneButton>
+</Dropzone>
+<UploadList aria-label="Pictures being added">
+  {uploads.map((upload) => (
+    <UploadItem key={upload.id} name={upload.file.name} size={upload.file.size} state={upload.state}>
+      <UploadProgress value={upload.percent} />
+      <UploadActions>
+        {upload.state === "uploading" ? <UploadPause onClick={() => pause(upload.id)} /> : null}
+        {upload.state === "paused" ? <UploadResume onClick={() => resume(upload.id)} /> : null}
+        {upload.state === "failed" ? <UploadRetry onClick={() => retry(upload.id)} /> : null}
+        <UploadRemove onClick={() => remove(upload.id)} />
+      </UploadActions>
+    </UploadItem>
+  ))}
+</UploadList>
+
+// A state of the project's own, with its word and tone; and a row that is not a list item
+<UploadItem as="div" name="walk.mp4" state="checking" stateLabel="Being checked" stateTone="warning" />
+```
+
+### empty-state
+
+What a list, a table or a search shows when there is nothing in it: an icon, a title, a description and an action.
+
+Use it: An empty list, zero search results, a first run. Say what belongs here and offer the one action that fills it. For a failure use alert; while loading use skeleton.
+
+```tsx
+<EmptyState
+  title="No projects yet"
+  description="Projects you create will appear here."
+  action={<Button>New project</Button>}
+/>
+<EmptyState icon={<SearchX />} title="No results" description="Try a shorter search." bordered={false} />
+```
+
+### fact-row
+
+One thing the system knows or remembers about a person or a record, shown with where it came from and what the person can do about it: correct it in place, say it is no longer true, or have it removed.
+
+Use it: Showing people what is held about them and letting them control it: remembered preferences, profile details filled in by an assistant, imported data, settings inferred from use. Every fact gets a source and at least one action. The words of the actions are the project's (the component names none). For plain label and value pairs nobody can change use a description list; for a form use field.
+
+```tsx
+<FactList aria-label="What we remember">
+  <FactRow removed={forgotten} removedMessage="Diet was forgotten" restoredMessage="Diet was restored">
+    <FactLabel>Diet</FactLabel>
+    <FactValue>{diet}</FactValue>
+    <FactSource>
+      <SourceChip icon={<MessageSquare />}>You said this on 3 May</SourceChip>
+    </FactSource>
+    <FactActions aria-label="Diet">
+      <FactEditTrigger>Edit</FactEditTrigger>
+      <FactAction onClick={endDiet}>Not true any more</FactAction>
+      <FactAction onClick={() => setForgotten(true)}>Forget this</FactAction>
+    </FactActions>
+    <FactEditor aria-label="Diet" defaultValue={diet} onSave={setDiet} savedMessage="Diet was changed" />
+    <FactRemoved>
+      Diet was forgotten. <FactUndo onClick={() => setForgotten(false)}>Undo</FactUndo>
+    </FactRemoved>
+  </FactRow>
+</FactList>
+```
+
+### field
+
+Lays out a label, a control, a description and an error message, and connects them (htmlFor, id, aria-describedby, aria-invalid) without hand-written ids.
+
+Use it: Every control in a form. Put the control inside FieldControl; render FieldError only when there is a message and the field turns invalid by itself. Use orientation="horizontal" for a checkbox or switch beside its label, and FieldControl group for a radio group, toggle group or slider.
+
+```tsx
+<Field>
+  <FieldLabel>Email</FieldLabel>
+  <FieldControl><Input type="email" /></FieldControl>
+  <FieldDescription>We only use it to reply.</FieldDescription>
+  <FieldError>{error}</FieldError>
+</Field>
+<Field orientation="horizontal">
+  <FieldControl><Switch /></FieldControl>
+  <FieldLabel>Weekly summary</FieldLabel>
+</Field>
+<Field>
+  <FieldLabel>Plan</FieldLabel>
+  <FieldControl group>
+    <RadioGroup defaultValue="pro">
+      <Label><RadioGroupItem value="free" /> Free</Label>
+      <Label><RadioGroupItem value="pro" /> Pro</Label>
+    </RadioGroup>
+  </FieldControl>
+</Field>
+```
+
+### flow-diagram
+
+A diagram of boxes joined by arrows that the person edits: nodes dragged or moved with the arrow keys, joined by pressing C and choosing the next node (or by pointer), removed with Delete, zoomed and panned; every change said aloud and the whole diagram also given as a list of steps and links.
+
+Use it: Processes, pipelines and simple node graphs the person builds or rearranges: an approval flow, a data pipeline, a decision tree. For a graph to look at, laid out automatically, use network-graph; for stages with amounts use sankey-chart; for work moving between columns use kanban.
+
+```tsx
+const [nodes, setNodes] = useState([{ id: "a", label: "Order placed", x: 40, y: 60 }, { id: "b", label: "Paid", x: 260, y: 60 }]);
+const [edges, setEdges] = useState([{ id: "a-b", source: "a", target: "b" }]);
+<FlowDiagram aria-label="Order flow" nodes={nodes} edges={edges} onNodesChange={setNodes} onEdgesChange={setEdges} />
+```
+
+### form
+
+A form that checks itself with the browser's own rules (required, type, length, range, pattern) and the project's, shows each field's message in words under it, and after a failed submit lists every fault at the top as links to the fields, said once.
+
+Use it: Any form with rules: sign-up, checkout, settings. The rules live on the controls (`required`, `type="email"`, `min`) or in a `match` function; a server's answer goes in `serverInvalid` with its message. For a single field with no rules, field is enough; for a guided form over several steps use wizard.
+
+```tsx
+<Form onSubmit={(event) => { event.preventDefault(); save(new FormData(event.currentTarget)); }}>
+  <FormErrorSummary title="There is a problem" />
+  <FormField name="email">
+    <FormLabel>Email</FormLabel>
+    <FormControl asChild><Input type="email" required /></FormControl>
+    <FormMessage match="valueMissing">Enter your email address.</FormMessage>
+    <FormMessage match="typeMismatch">Enter an email address like name@example.com.</FormMessage>
+  </FormField>
+  <FormSubmit asChild><Button>Create account</Button></FormSubmit>
+</Form>
+```
+
+### gallery
+
+A set of picture tiles that open a full-screen viewer: a mosaic of one large and several small, an even grid, or a row that scrolls sideways.
+
+Use it: Showing several pictures of one thing where each can be looked at closely: a place, a product, a piece of work. GalleryLightbox takes a list of pictures and does everything; Gallery, GalleryItem and GalleryImage are the parts, to put inside your own Lightbox or to use with no viewer at all. Pictures are plain `<img>` elements unless the project gives its framework's image component: `as` on GalleryImage, `renderImage` on GalleryLightbox. For pictures that are decoration, use plain images in a grid; for one picture use aspect.
+
+```tsx
+<GalleryLightbox
+  title="Photos of the studio"
+  layout="mosaic"
+  items={[
+    { src: "/studio-1.jpg", alt: "The studio from the street" },
+    { src: "/studio-2.jpg", alt: "The workbench", caption: "The workbench, built in 1962" },
+  ]}
+/>
+
+// The parts, in your own lightbox
+<Lightbox count={photos.length}>
+  <Gallery layout="grid" aria-label="Photos">
+    {photos.map((photo, index) => (
+      <LightboxTrigger key={photo.src} index={index} asChild>
+        <GalleryItem><GalleryImage src={photo.src} alt={photo.alt} /></GalleryItem>
+      </LightboxTrigger>
+    ))}
+  </Gallery>
+  <LightboxContent>…</LightboxContent>
+</Lightbox>
+
+// With the framework's image component (here next/image) in place of <img>
+<GalleryImage as={Image} fill sizes="(min-width: 48rem) 25vw, 50vw" src={photo.src} alt={photo.alt} />
+<GalleryLightbox
+  title="Photos of the studio"
+  items={photos}
+  renderImage={({ use, picture, props }) =>
+    use === "tile" ? <GalleryImage as={Image} fill sizes="25vw" {...props} /> : <Image {...props} width={use === "slide" ? picture.width : 96} height={use === "slide" ? picture.height : 72} />
+  }
+/>
+```
+
+### hotspots
+
+Named buttons placed over a picture or a video at a point, each present only between two moments of the clip, with the same choices as a plain list for people who cannot point at the picture.
+
+Use it: Something in the frame can be asked about or chosen while it is on screen: an object in a scene, a place on a still, a choice in a story. Put Hotspots inside the frame (VideoPlayer, or any `relative` box over a picture) and HotspotList after it; both take the same `hotspots`. A hotspot that appears is announced, because nothing else would tell a screen-reader user it is there. For a point on a map use the map's own markers; for marks on the time bar use the scrubber's `marks`.
+
+```tsx
+const spots = [
+  { id: "kiln", x: 32, y: 55, start: 4, end: 12, label: "The kiln door" },
+  { id: "shelf", x: 70, y: 30, start: 9, end: 20, label: "Drying shelf" },
+];
+<VideoPlayerProvider>
+  <VideoPlayer aria-label="Inside the workshop">
+    <VideoPlayerVideo src="/workshop.mp4" />
+    <Hotspots hotspots={spots} onSelect={(spot) => openCard(spot.id)} />
+    <VideoPlayerControls>…</VideoPlayerControls>
+  </VideoPlayer>
+  <HotspotList hotspots={spots} onSelect={(spot) => openCard(spot.id)} aria-label="In this scene" />
+</VideoPlayerProvider>
+```
+
+### hover-card
+
+A small card of more about a link (a person's profile, a page's summary) that opens after a pause on hover or keyboard focus, and stays while the pointer moves onto it.
+
+Use it: A preview that sighted pointer users can do without: the link itself must lead to the same content, because touch screens and screen readers do not get the card. For a few words use tooltip; for content people act on use popover.
+
+```tsx
+<HoverCard>
+  <HoverCardTrigger asChild><a href="/team/ada">Ada</a></HoverCardTrigger>
+  <HoverCardContent>Designer on the maps team since 2024.</HoverCardContent>
+</HoverCard>
+```
+
+### image-annotator
+
+A picture on which areas are marked and named: drawn by dragging, or added with a button and placed with the keys (arrows move, plus and minus resize, Delete removes), each named in a list beside the picture; areas come out as fractions of the picture, every change said aloud.
+
+Use it: Labelling what is in a picture: damage on a photo, rooms on a plan, objects for training a model, notes on a design. For cutting a picture use image-cropper; for named points that play at moments of a video use hotspots.
+
+```tsx
+<ImageAnnotator src="/plan.png" alt="Ground floor plan" defaultAreas={[{ id: "a", x: 0.1, y: 0.2, width: 0.3, height: 0.25, label: "Kitchen" }]} onAreasChange={save} />
+```
+
+### image-cropper
+
+A picture with a frame over it that chooses the part to keep: dragged or resized by its corners, or moved with the arrow keys and resized with plus and minus, optionally held to a shape (square, 16:9); the choice comes out as fractions and as pixels of the original.
+
+Use it: Cropping an avatar, a cover picture, a product photo before upload. The cutting itself is the project's (a canvas, the server); this gives the rectangle. For marking areas on a picture use image-annotator; for comparing two pictures use compare-slider.
+
+```tsx
+<ImageCropper src="/photo.jpg" alt="The harbour at dawn" aspect={1} onCropChange={(crop) => setCrop(crop.pixels)} />
+```
+
+### input-group
+
+An input with a leading or trailing icon, text or button inside one shared border.
+
+Use it: A search box with an icon, a URL with a fixed prefix, a field with a unit or an inline action. For a plain input use input. Inside a field, wrap InputGroupInput (not the group) in FieldControl.
+
+```tsx
+<InputGroup>
+  <InputGroupAddon><Search strokeWidth={1.5} /></InputGroupAddon>
+  <InputGroupInput type="search" placeholder="Search" aria-label="Search" />
+</InputGroup>
+<InputGroup size="sm">
+  <InputGroupAddon>https://</InputGroupAddon>
+  <InputGroupInput placeholder="example.com" aria-label="Website" />
+  <InputGroupAddon><InputGroupButton>Check</InputGroupButton></InputGroupAddon>
+</InputGroup>
+```
+
+### input
+
+A single-line text input in three sizes, with an invalid state.
+
+Use it: Short free text: a name, an email, a number. Wrap it in field for a label and an error; use textarea for several lines, select for a fixed list, input-group to add an icon or a button inside the edge.
+
+```tsx
+<Input type="email" placeholder="you@example.com" />
+<Input size="sm" defaultValue="Rivier" />
+<Input aria-invalid="true" aria-label="Email" defaultValue="not-an-email" />
+```
+
+### kanban
+
+Cards in columns (to do, doing, done) that move between and within columns three ways: dragged with a mouse, lifted with Space and carried with the arrow keys, or sent by each card's "Move to" menu; every move is said aloud.
+
+Use it: Work that passes through stages: tasks, applications, orders. For one ordered list use sortable-list; for a schedule over time use gantt-chart; for records to sort and filter use data-grid.
+
+```tsx
+<Kanban
+  aria-label="Tasks"
+  columns={[{ id: "todo", title: "To do" }, { id: "doing", title: "Doing" }, { id: "done", title: "Done" }]}
+  defaultCards={[{ id: "1", column: "todo", title: "Write the brief" }, { id: "2", column: "doing", title: "Draw the map" }]}
+/>
+```
+
+### kbd
+
+A key cap for showing a keyboard key or a shortcut.
+
+Use it: Naming a key the reader can press: in a menu item, a tooltip, a hint under a field. Wrap a combination in KbdGroup, one Kbd per key.
+
+```tsx
+<Kbd>Esc</Kbd>
+<KbdGroup>
+  <Kbd>Ctrl</Kbd>
+  <Kbd>K</Kbd>
+</KbdGroup>
+```
+
+### label
+
+The text name of a control. Clicking it focuses or toggles the control it points to.
+
+Use it: Every control needs one. Point it at a control with htmlFor, or wrap a checkbox, radio or switch in it so the whole row is the hit area. Inside field, use FieldLabel, which wires htmlFor for you.
+
+```tsx
+<Label htmlFor="email">Email</Label>
+<Input id="email" type="email" />
+<Label><Checkbox /> Remember me</Label>
+```
+
+### language-switcher
+
+A menu for choosing the interface language: each language under its own name in its own script, the current one marked, no flags.
+
+Use it: A product in more than one language: in the header or footer, and in settings. It only reports the choice (`onValueChange`): the project navigates to the translated page or stores the preference. A flag stands for a country, not a language, so none is shown. It is a menu of radio items and not a select, because choosing a language is an action that reloads or navigates: a select that changes the page as its value changes surprises keyboard and screen-reader users. For choosing a language as data in a form (a document's language) use select.
+
+```tsx
+<LanguageSwitcher value={locale} onValueChange={(next) => router.replace(pathname, { locale: next })} label="Language" languages={["en", "fr", "ar", "ja"]} />
+
+// With its own parts: names in the current language as a second line, and a name the project supplies
+<LanguageSwitcher defaultValue="en" label="Language" displayLocale="en">
+  <LanguageSwitcherTrigger />
+  <LanguageSwitcherContent align="end">
+    <LanguageSwitcherItem value="en" />
+    <LanguageSwitcherItem value="ar" />
+    <LanguageSwitcherItem value="dv" name="ދިވެހި" />
+  </LanguageSwitcherContent>
+</LanguageSwitcher>
+```
+
+### lightbox
+
+A full-screen viewer for a set of pictures (or any media the project renders): swipe or arrow between slides, zoom and pan, a counter, captions, thumbnails, and the picture growing out of the thumbnail that opened it.
+
+Use it: Looking closely at pictures that are shown small on the page: a listing's photos, a portfolio, attachments. It is a modal dialog, so focus is held inside and returns to the thumbnail of the picture shown when it closes. For a grid of thumbnails that opens it use gallery (GalleryLightbox does both). For one picture with text beside it use dialog; for a row of cards that scroll in the page use a scroll-snap row, not a lightbox. Always give it a LightboxTitle (className="sr-only" hides it) and say how many slides there are with `count`.
+
+```tsx
+<Lightbox count={photos.length}>
+  {photos.map((photo, index) => (
+    <LightboxTrigger key={photo.src} index={index} aria-label={`Open picture: ${photo.alt}`}>
+      <img src={photo.thumb} alt="" className="size-24 rounded-control object-cover" />
+    </LightboxTrigger>
+  ))}
+  <LightboxContent>
+    <LightboxHeader>
+      <LightboxTitle className="sr-only">Photos</LightboxTitle>
+      <LightboxCounter />
+      <LightboxZoom className="ms-auto" />
+      <LightboxClose />
+    </LightboxHeader>
+    <LightboxStage>
+      <LightboxViewport>
+        {photos.map((photo, index) => (
+          <LightboxSlide key={photo.src} index={index}>
+            <img src={photo.src} alt={photo.alt} className="max-h-full max-w-full object-contain" />
+          </LightboxSlide>
+        ))}
+      </LightboxViewport>
+      <LightboxPrevious />
+      <LightboxNext />
+    </LightboxStage>
+  </LightboxContent>
+</Lightbox>
+```
+
+### markdown-editor
+
+A field for writing Markdown with a toolbar that wraps the chosen words (bold, italic, code, link) or starts a line (heading, list, quote), the same as Ctrl/⌘ with B, I and K, and a tab that shows the project's own preview.
+
+Use it: Comments, notes and descriptions where people write a little formatting. The preview is the project's (its Markdown renderer and its sanitiser); without one, leave `renderPreview` out and there is no preview tab. For rich text without markup bring an editor (Tiptap, Lexical); for plain text use textarea.
+
+```tsx
+<MarkdownEditor aria-label="Comment" defaultValue="**Hello**" renderPreview={(text) => <MyMarkdown source={text} />} name="comment" />
+```
+
+### media-row-list
+
+The pictures or clips a person has added, as rows they can put in order, describe and choose a cover from: each row shows its state in words (an upload's, or one the project names), its progress or its error with pause, resume and retry, a field for its text alternative that can be required, a "cover" choice, a remove button, and room for a status line and controls of the project's own.
+
+Use it: After a dropzone, when the order of the files matters and each needs a description: the photos of a listing, the slides of a story, the pages of a document. It is ready-made from sortable-list (drag by the handle, lift and move with the keyboard, or the move buttons; every move is read out) and the upload rows of dropzone, and contains no upload engine: the project uploads and passes each row its state. For files whose order does not matter use the dropzone's own UploadList; to reorder things that are not files use sortable-list.
+
+```tsx
+const [rows, setRows] = useState<MediaRow[]>([
+  { id: "a", name: "kitchen.jpg", size: 1_200_000, state: "done", alt: "The kitchen, from the door" },
+  { id: "b", name: "garden.jpg", size: 2_400_000, state: "uploading", progress: 40 },
+  { id: "c", name: "stairs.jpg", state: "failed", error: "The connection dropped." },
+]);
+const [cover, setCover] = useState<string | null>("a");
+<MediaRowList
+  aria-label="Pictures, in order"
+  items={rows}
+  onItemsChange={setRows}
+  cover={cover}
+  onCoverChange={setCover}
+  onAltChange={(id, alt) => setRows((all) => all.map((row) => (row.id === id ? { ...row, alt } : row)))}
+  onRemove={(id) => setRows((all) => all.filter((row) => row.id !== id))}
+  onRetry={(id) => upload(id)}
+/>
+
+// A state of the project's own, a status line, a control of its own, no cover choice, and a description that is required
+const row: MediaRow = {
+  id: "d", name: "walk.mp4", state: "checking", stateLabel: "Being checked", stateTone: "warning",
+  status: "Usually takes a minute.", controls: <Button size="sm" variant="ghost">Trim</Button>,
+  hideCover: true, altRequired: true, altError: "Say what the clip shows.",
+};
+<MediaRowList aria-label="Clips" items={[row]} variant="lines" onAltChange={describe} onPause={pause} onResume={resume} onDropped={({ values }) => save(values)} />
+```
+
+### menubar
+
+A row of menus that stays on screen, as in a desktop application: File, Edit, View, each opening a menu of items, checkbox and radio items and sub-menus, moved through with the arrow keys from one menu to the next.
+
+Use it: An editor or tool with many commands grouped by kind. For a site's navigation use navbar or navigation-menu; for one button's actions use dropdown-menu; on a phone, prefer a toolbar or a single menu.
+
+```tsx
+<Menubar>
+  <MenubarMenu>
+    <MenubarTrigger>File</MenubarTrigger>
+    <MenubarContent>
+      <MenubarItem>New <MenubarShortcut>⌘N</MenubarShortcut></MenubarItem>
+      <MenubarSeparator />
+      <MenubarItem>Print</MenubarItem>
+    </MenubarContent>
+  </MenubarMenu>
+</Menubar>
+```
+
+### message
+
+One message in a conversation, from the person, the assistant or the system, with parts for an avatar, the words, the time and sending state, a toolbar of actions, and suggested replies.
+
+Use it: Inside a thread, one per message. The person's own messages sit at the end side in a bubble; the assistant's read as plain text at the start. For words that are still arriving put streaming-text inside MessageContent; for a structured piece of a reply (a plan, a form) use part-frame beside it. Not for comments under an article or a notification list: those are plain lists.
+
+```tsx
+<Message from="user">
+  <MessageBody>
+    <MessageContent>Somewhere quiet for lunch on Saturday?</MessageContent>
+    <MessageMeta time={sentAt} status="failed" />
+  </MessageBody>
+</Message>
+
+<Message from="assistant">
+  <MessageAvatar><Avatar size="sm"><AvatarFallback>AI</AvatarFallback></Avatar></MessageAvatar>
+  <MessageBody>
+    <MessageContent>Three places are open then.</MessageContent>
+    <MessageActions aria-label="Actions for this reply">
+      <MessageAction aria-label="Copy" onClick={copy}><Copy /></MessageAction>
+      <MessageAction aria-label="Try again" onClick={retry}><RotateCcw /></MessageAction>
+    </MessageActions>
+    <MessageSuggestions aria-label="Suggested replies">
+      <MessageSuggestion onClick={() => send("Only outdoors")}>Only outdoors</MessageSuggestion>
+    </MessageSuggestions>
+  </MessageBody>
+</Message>
+```
+
+### navbar
+
+A responsive site header: a brand, a row of links and a slot for actions. Below `md` the links move into a menu button that opens them in a sheet.
+
+Use it: The top of a site or app with up to about seven top-level links. The links are written once, as NavbarLink children, and shown in the bar or in the sheet. The sheet closes when a link in it is followed, and focus returns to the menu button. Mark the current page with `current`. With a router link, pass it through `asChild`. For navigation inside a page use tabs; for the path to a page use breadcrumb.
+
+```tsx
+<Navbar
+  brand={<a href="/" className="text-base font-medium">Rivier</a>}
+  actions={<Button size="sm" asChild><a href="/contact">Contact</a></Button>}
+>
+  <NavbarLink href="/work" current>Work</NavbarLink>
+  <NavbarLink href="/studio">Studio</NavbarLink>
+  <NavbarLink href="/about">About</NavbarLink>
+</Navbar>
+```
+
+### navigation-menu
+
+A site's main links where some open a panel of further links (a mega menu): the panel opens on hover or on Enter, and the arrow keys move between the top links, to the Radix navigation pattern.
+
+Use it: A site with sections that each hold several pages. For a few plain links use navbar (which also folds them into a sheet on phones); for commands use menubar or dropdown-menu. Below `md`, put the same links in navbar's sheet.
+
+```tsx
+<NavigationMenu aria-label="Main">
+  <NavigationMenuList>
+    <NavigationMenuItem>
+      <NavigationMenuTrigger>Products</NavigationMenuTrigger>
+      <NavigationMenuContent>
+        <NavigationMenuLink href="/maps">Maps</NavigationMenuLink>
+        <NavigationMenuLink href="/charts">Charts</NavigationMenuLink>
+      </NavigationMenuContent>
+    </NavigationMenuItem>
+    <NavigationMenuItem><NavigationMenuLink href="/pricing">Pricing</NavigationMenuLink></NavigationMenuItem>
+  </NavigationMenuList>
+</NavigationMenu>
+```
+
+### notification-list
+
+An inbox of notices: each with its kind, title, words and time ("5 min ago"), unread ones marked by a dot and the word "Unread", a switch between all and unread, marking one or all as read, and room for each notice's own action; every change said aloud.
+
+Use it: The list behind a bell in an app's header (put it in a popover or sheet), or an activity page. For a message that appears and goes by itself use toaster; for a problem on the page use alert; for a conversation use thread.
+
+```tsx
+<NotificationList
+  aria-label="Notifications"
+  now="2026-11-13T12:00:00Z"
+  defaultItems={[
+    { id: "1", title: "Report ready", body: "The October report can be downloaded.", time: "2026-11-13T11:55:00Z" },
+    { id: "2", title: "New comment", body: "On the map of the coast.", time: "2026-11-12T09:00:00Z", read: true },
+  ]}
+/>
+```
+
+### number-stepper
+
+A number with a button either side to take one away or add one, that can also be typed: a spin button.
+
+Use it: A small whole number that is usually changed by a step or two: people in a party, a quantity, nights. For a number where the rough position matters use slider; for a free number (a price, a year) use input with type="number". Name it with a Label (pass the same `id`) or `aria-label`.
+
+```tsx
+<Label htmlFor="adults">Adults</Label>
+<NumberStepper id="adults" defaultValue={2} min={1} max={12} />
+
+// Controlled, with its own parts and translated button names
+<NumberStepper value={nights} onValueChange={setNights} min={1} aria-label="Nights">
+  <NumberStepperDecrement aria-label="One night fewer" />
+  <NumberStepperInput />
+  <NumberStepperIncrement aria-label="One night more" />
+</NumberStepper>
+```
+
+### otp-input
+
+A one-time code typed into a row of single-character boxes: typing moves on, Backspace goes back, arrow keys move between boxes, a pasted or autofilled code fills them all, and the whole code is one value.
+
+Use it: A short code sent by message or shown by an app: sign-in, confirming an email or a phone. For a password use password-input; for any other short text use input.
+
+```tsx
+<OtpInput aria-label="Code from the message" length={6} onComplete={(code) => verify(code)} name="code" />
+```
+
+### pagination
+
+Links to the previous, next and numbered pages of a long list, with the look of buttons.
+
+Use it: A list or table split over pages that people may want to jump within or link to. Each page is a real link, so it works without JavaScript; with a router link, pass it through `asChild`. On the first or last page give PaginationPrevious or PaginationNext `aria-disabled="true"` and no `href`. For a feed with no natural page numbers use a "Load more" button.
+
+```tsx
+<Pagination>
+  <PaginationContent>
+    <PaginationItem><PaginationPrevious href="?page=1" /></PaginationItem>
+    <PaginationItem><PaginationLink href="?page=1">1</PaginationLink></PaginationItem>
+    <PaginationItem><PaginationLink href="?page=2" isActive>2</PaginationLink></PaginationItem>
+    <PaginationItem><PaginationEllipsis /></PaginationItem>
+    <PaginationItem><PaginationLink href="?page=9">9</PaginationLink></PaginationItem>
+    <PaginationItem><PaginationNext href="?page=3" /></PaginationItem>
+  </PaginationContent>
+</Pagination>
+```
+
+### part-frame
+
+A card for one structured piece of a conversation (a plan, a result, a form) that has a life: loading, live, saving a change, replaced by a newer one, or final.
+
+Use it: An assistant's reply contains something to look at or work in, not only words, and that thing changes over the conversation. The frame holds its size while it loads, says "Saving" in words while a change is on its way, shrinks to a one-line stub when a newer frame replaces it, and can open its content full screen. For a static card use card; for words use message; for a flow of steps put steps or a wizard inside it.
+
+```tsx
+<PartFrame state={plan.state} replacementRef={newerPlan}>
+  <PartFrameHeader>
+    <PartFrameTitle>Plan for Saturday</PartFrameTitle>
+    <PartFrameExpand title="Plan for Saturday"><PlanEditor plan={plan} roomy /></PartFrameExpand>
+  </PartFrameHeader>
+  <PartFrameContent className="min-h-40"><PlanEditor plan={plan} /></PartFrameContent>
+  <PartFrameFooter><Button size="sm">Confirm</Button></PartFrameFooter>
+</PartFrame>
+
+// Replaced by a newer one: a stub that says so and points to it
+<PartFrame state="superseded" supersededBy={<a href="#plan-2">See the new plan</a>}>
+  <PartFrameHeader><PartFrameTitle>Plan for Saturday</PartFrameTitle></PartFrameHeader>
+  <PartFrameContent>…</PartFrameContent>
+</PartFrame>
+```
+
+### password-input
+
+A password field with a button that shows and hides what was typed, a note when Caps Lock is on, and an optional list of the project's rules, each marked met or not met in words as the person types.
+
+Use it: Signing in (current-password) or choosing a password (new-password, with `rules`). For a one-time code use otp-input; for other secrets that must never be shown, a plain input of type password.
+
+```tsx
+<PasswordInput
+  aria-label="New password"
+  autoComplete="new-password"
+  rules={[
+    { label: "At least 12 characters", test: (v) => v.length >= 12 },
+    { label: "A number", test: (v) => /\d/.test(v) },
+  ]}
+/>
+```
+
+### popover
+
+A small floating surface attached to the control that opens it.
+
+Use it: Extra controls or details that belong to one control: a date picker, a share box, quick settings. For a hint of a few words use tooltip; for a list of actions use dropdown-menu; for a task that must block the page use dialog.
+
+```tsx
+<Popover>
+  <PopoverTrigger asChild><Button variant="outline">Share</Button></PopoverTrigger>
+  <PopoverContent align="start">
+    <p className="text-sm font-medium">Share this page</p>
+    <p className="text-sm text-muted-foreground">Anyone with the link can view it.</p>
+  </PopoverContent>
+</Popover>
+```
+
+### price-breakdown
+
+What a price is made of, line by line, and the total: labels at the start, amounts in aligned figures at the end.
+
+Use it: A quote, a basket summary, a receipt, a booking's cost before paying. Every amount the total includes gets a line, discounts and fees too. For one figure with a label use stat; for many records in rows and columns use table.
+
+```tsx
+<PriceBreakdown currency="EUR" locale="en-IE" announceTotal={(total) => `Total is now ${total}`}>
+  <PriceLine label="2 adults" note="€46 each" amount={92} />
+  <PriceLine label="Service fee" amount={6} />
+  <PriceLine label="Early booking" amount={-10} discount />
+  <PriceTotal label="Total" note="Taxes included" amount={88} />
+</PriceBreakdown>
+```
+
+### progress
+
+A bar that fills as a task completes, or slides back and forth when the amount done is not known.
+
+Use it: A wait that can be measured: an upload, a multi-step job. Leave `value` out (or pass null) for the indeterminate state. For a short unknown wait use spinner. Always label it.
+
+```tsx
+<Progress value={64} aria-label="Uploading" />
+<Progress value={3} max={8} size="sm" aria-label="Step 3 of 8" />
+<Progress aria-label="Connecting" />
+```
+
+### provenance-label
+
+A label that stays on a picture, a video or a 3D view and says what it is (a photograph, a reconstruction, made by a model), with a popover for its sources, placed so the media's own controls can never cover it.
+
+Use it: A reader must not mistake what they are looking at: a reconstruction beside a photograph, a generated picture, an artist's impression, archive footage. Two placements. ProvenanceFrame puts the label in its own strip above the media, outside the media's box, where nothing the media draws can reach it: use this by default. `position` puts it over a top corner inside the media's box, above its controls and on a solid ground: use this when the label must also stay in full screen, with the label inside the element that goes full screen. The bottom edge is left to controls and captions. For the source of one fact in text use fact-row's SourceChip; for a key of classes inside a scene use certainty-legend.
+
+```tsx
+// In its own strip above the media
+<ProvenanceFrame>
+  <ProvenanceLabel details={<p>Drawn from the 1890 survey and two photographs. The roof is a guess.</p>}>Imagined reconstruction</ProvenanceLabel>
+  <img src="/mill.jpg" alt="The mill as it may have looked" />
+</ProvenanceFrame>
+
+// Over a corner of a player, so it stays in full screen
+<VideoPlayer aria-label="The mill, reconstructed">
+  <VideoPlayerVideo src="/mill.mp4" />
+  <ProvenanceLabel position="top-start">Imagined reconstruction</ProvenanceLabel>
+  <VideoPlayerControls>…</VideoPlayerControls>
+</VideoPlayer>
+```
+
+### radio-group
+
+A set of radio buttons where exactly one is chosen, with arrow-key movement between them.
+
+Use it: Picking one of two to five options that should all be visible. For a longer list use select; for a compact row of icons or short words use toggle-group; for on or off use switch.
+
+```tsx
+<RadioGroup defaultValue="monthly" aria-label="Billing period">
+  <Label><RadioGroupItem value="monthly" /> Monthly</Label>
+  <Label><RadioGroupItem value="yearly" /> Yearly</Label>
+</RadioGroup>
+```
+
+### rating
+
+A score of one to five (or any number) shown as stars and chosen like radio buttons: arrow keys move the score, each star named "3 of 5"; or, read-only, a score shown with its number in words.
+
+Use it: Rating a thing on a short scale: a review, feedback after a task. For yes and no use toggle or switch; for a number on a long scale use slider; for showing an average of many ratings use the read-only form with the count beside it.
+
+```tsx
+<Rating aria-label="Your rating" defaultValue={4} name="rating" />
+<Rating readOnly value={4.3} aria-label="Average rating" />
+```
+
+### resizable
+
+Panels side by side (or stacked) with a handle between each pair that is dragged, or moved with the arrow keys, to share the space differently; Home and End go to the limits and Enter folds a panel away and back: the WAI-ARIA window splitter pattern.
+
+Use it: Layouts whose parts the person sizes: a list beside a detail view, an editor beside its preview, a map beside its table. For a panel docked beside the whole page use dock; for two fixed columns use split.
+
+```tsx
+<ResizablePanelGroup defaultSizes={[30, 70]} aria-label="Mail">
+  <ResizablePanel minSize={20} id="folders">Folders</ResizablePanel>
+  <ResizableHandle aria-label="Resize the folders" />
+  <ResizablePanel id="messages">Messages</ResizablePanel>
+</ResizablePanelGroup>
+```
+
+### scene-strip
+
+A row of the scenes or chapters of a clip, each with a picture, a name and a length, that scrolls sideways, marks the one that is playing and goes to a scene when it is pressed.
+
+Use it: Under or beside a player whose clip has named parts: chapters of a lesson, scenes of a film, steps of a recipe. It reads the time from the player it is inside (wrap the player and the strip in VideoPlayerProvider, or put it inside AudioPlayer), or from `time` and `onSeek`. For marks on the time bar itself use the scrubber's `marks`; for the spoken lines use Transcript.
+
+```tsx
+<VideoPlayerProvider>
+  <VideoPlayer aria-label="A day at the pottery">…</VideoPlayer>
+  <SceneStrip
+    aria-label="Scenes"
+    scenes={[
+      { start: 0, label: "Wedging the clay", picture: <img src="/scene-1.jpg" alt="" /> },
+      { start: 42, label: "On the wheel", picture: <img src="/scene-2.jpg" alt="" /> },
+    ]}
+  />
+</VideoPlayerProvider>
+```
+
+### scroll-area
+
+A scrolling region with thin, themed scrollbars that look the same on every platform. Native scrolling underneath.
+
+Use it: A bounded list or panel inside a surface: a menu, a sidebar, a log. Give it a height (or a max height). The page itself, and anything that can simply grow, should scroll natively.
+
+```tsx
+<ScrollArea className="h-64 rounded-surface border" aria-label="Changelog">
+  <div className="p-4 text-sm">Long content…</div>
+</ScrollArea>
+<ScrollArea orientation="horizontal" className="w-full">
+  <div className="flex w-max gap-3 pb-3">…</div>
+</ScrollArea>
+```
+
+### scrubber
+
+The time bar of a player: a slider over the length of a clip that shows what has played and what has loaded, marks chapters, and can show the time and a picture for the moment under the pointer.
+
+Use it: Seeking in audio, video or any timeline measured in seconds. video-player and audio-player already contain one bound to their media; use this directly for a custom player or a timeline. For choosing a number that is not a time use slider. Time runs left to right in every language (as on players everywhere: the bar is a picture of time, like a clock face, not a line of text), so the bar and its arrow keys are not mirrored in right-to-left pages; pass `dir="rtl"` if a product decides otherwise, and the keys follow what is drawn.
+
+```tsx
+// Uncontrolled
+<Scrubber duration={200} defaultValue={65} aria-label="Seek" onValueCommit={(time) => player.seek(time)} />
+
+// Controlled by the player's clock, with chapters and a preview picture from a sprite sheet
+<Scrubber
+  value={time}
+  duration={duration}
+  buffered={[[0, 90]]}
+  marks={[{ time: 0, label: "Opening" }, { time: 60, label: "The climb" }]}
+  onValueCommit={seek}
+  aria-label="Seek"
+>
+  <ScrubberTrack />
+  <ScrubberThumb />
+  <ScrubberPreview thumbnail={{ url: "/sprite.jpg", columns: 10, rows: 10, interval: 2 }} />
+</Scrubber>
+```
+
+### segmented-control
+
+A row of two to five segments where exactly one is chosen, with a marker that slides to the choice.
+
+Use it: Switching one setting between a few short, equal options that take effect at once: a view (list or map), a unit, a period (day, week, month). It is a radio group, so one option is always chosen. For switching panels of content use tabs; for options that can each be on or off use toggle-group or chip; for more than five options use select.
+
+```tsx
+<SegmentedControl defaultValue="list" aria-label="View">
+  <SegmentedControlItem value="list">List</SegmentedControlItem>
+  <SegmentedControlItem value="map">Map</SegmentedControlItem>
+</SegmentedControl>
+
+// Controlled, full width, with icons
+<SegmentedControl value={period} onValueChange={setPeriod} aria-label="Period" className="w-full">
+  <SegmentedControlItem value="day"><Sun /> Day</SegmentedControlItem>
+  <SegmentedControlItem value="week"><Calendar /> Week</SegmentedControlItem>
+</SegmentedControl>
+```
+
+### select
+
+A themed dropdown for choosing one value from a list, with groups, labels and separators. Never a native select.
+
+Use it: Picking one of more than about five options, or when space is tight. For two to five visible options use radio-group; for a short row of icons use toggle-group.
+
+```tsx
+<Select defaultValue="eur">
+  <SelectTrigger aria-label="Currency" className="w-48">
+    <SelectValue placeholder="Currency" />
+  </SelectTrigger>
+  <SelectContent>
+    <SelectGroup>
+      <SelectLabel>Europe</SelectLabel>
+      <SelectItem value="eur">Euro</SelectItem>
+      <SelectItem value="sek">Swedish krona</SelectItem>
+    </SelectGroup>
+    <SelectSeparator />
+    <SelectGroup>
+      <SelectLabel>Americas</SelectLabel>
+      <SelectItem value="usd">US dollar</SelectItem>
+      <SelectItem value="cad" disabled>Canadian dollar</SelectItem>
+    </SelectGroup>
+  </SelectContent>
+</Select>
+```
+
+### separator
+
+A hairline between two pieces of content, horizontal or vertical, with an optional label in the middle.
+
+Use it: Dividing groups inside a surface or a toolbar. Between page sections use section spacing instead, and inside a list prefer a border on the rows.
+
+```tsx
+<Separator />
+<Separator>or continue with</Separator>
+<div className="flex h-5 items-center gap-3">
+  <span>Docs</span>
+  <Separator orientation="vertical" />
+  <span>Blog</span>
+</div>
+```
+
+### sheet
+
+A modal panel that slides in from an edge of the screen, with parts for a header, title, description and footer.
+
+Use it: Navigation, filters, details or a longer form beside the page. `side` is "end" by default ("start" and "end" follow the reading direction; "left" and "right" do not); on phones "bottom" is the natural choice, because it is within reach of the thumb. For a short decision in the middle of the screen use dialog. Always give it a SheetTitle (add className="sr-only" to hide it). Opened by state with no SheetTrigger, focus does not return on close: remember the opener (`opener.current = document.activeElement`) and refocus it in `onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus(); }}` on SheetContent.
+
+```tsx
+<Sheet>
+  <SheetTrigger asChild><Button variant="outline">Filters</Button></SheetTrigger>
+  <SheetContent side="bottom">
+    <SheetHeader>
+      <SheetTitle>Filters</SheetTitle>
+      <SheetDescription>Narrow the list of projects.</SheetDescription>
+    </SheetHeader>
+    <div className="px-5">…</div>
+    <SheetFooter>
+      <SheetClose asChild><Button>Show results</Button></SheetClose>
+    </SheetFooter>
+  </SheetContent>
+</Sheet>
+```
+
+### sidebar
+
+An application's side navigation: groups of links with icons that fold to a slim rail of icons (their names still read out) and back with a button or Ctrl/⌘+B, and that becomes a sheet from the side on narrow screens; with the main area beside it.
+
+Use it: The frame of an app with many sections: a dashboard, settings, a workspace. For a site's header links use navbar; for a panel of tools the person resizes use dock or resizable.
+
+```tsx
+<SidebarProvider>
+  <Sidebar aria-label="Workspace">
+    <SidebarHeader>Acme</SidebarHeader>
+    <SidebarContent>
+      <SidebarGroup label="Work">
+        <SidebarMenu>
+          <SidebarMenuItem><SidebarMenuButton href="/inbox" icon={<Inbox />} current>Inbox</SidebarMenuButton></SidebarMenuItem>
+          <SidebarMenuItem><SidebarMenuButton href="/reports" icon={<ChartBar />}>Reports</SidebarMenuButton></SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+    </SidebarContent>
+  </Sidebar>
+  <SidebarInset>
+    <SidebarTrigger />
+    …
+  </SidebarInset>
+</SidebarProvider>
+```
+
+### skeleton
+
+A pulsing block that stands in for content that is loading: a bare block sized by hand, lines of text, or a wrapper that takes the exact size of the real content. It is still under reduced motion.
+
+Use it: Content whose shape is known is on its way. Nothing may jump when it arrives: either size the block like the thing it replaces, or wrap the real component (rendered with placeholder data) in `<Skeleton loading>` so the box is exactly its final size. Mark the region that is loading with `aria-busy="true"`: the placeholders themselves are hidden from assistive technology. For an unknown wait use spinner; for a measurable one use progress.
+
+```tsx
+<div className="flex items-center gap-3" aria-busy="true">
+  <Skeleton className="size-10 rounded-full" />
+  <SkeletonText lines={2} className="flex-1" />
+</div>
+
+// Holds the final size: the card is laid out, invisible and inert, under the placeholder
+<section aria-busy={isLoading}>
+  <Skeleton loading={isLoading}>
+    <PriceCard price={price ?? PLACEHOLDER_PRICE} />
+  </Skeleton>
+</section>
+```
+
+### skip-link
+
+A link at the very start of the page, hidden until it has keyboard focus, that jumps past the header and navigation to the main content (WCAG 2.4.1).
+
+Use it: Every page with a header or navigation before its content: put it first inside `<body>`, and give the main content the id it points to. Several can go in a row (to the content, to the search).
+
+```tsx
+<SkipLink href="#main">Skip to content</SkipLink>
+…
+<main id="main" tabIndex={-1}>…</main>
+```
+
+### slider
+
+A slider for one value, or a range with two thumbs.
+
+Use it: Choosing a number where the rough position matters more than the exact figure: volume, a price range. When the exact number matters use an input with type="number".
+
+```tsx
+<Slider defaultValue={[40]} max={100} step={5} aria-label="Volume" />
+<Slider defaultValue={[200, 800]} min={0} max={1000} step={50} thumbLabels={["Lowest price", "Highest price"]} />
+```
+
+### slot-picker
+
+Offered times as a set of pills to choose one from, optionally under named groups, each able to carry a note and to be unavailable for a stated reason.
+
+Use it: The times are a short list that someone else decides: appointment slots, sittings, departures. One is chosen, so it is a radio group. For any time of the person's own choosing use time-picker; for more than about twenty slots, narrow them first (by day, by part of the day) or use select.
+
+```tsx
+<SlotPicker defaultValue="10:00" aria-label="Time" locale="en-GB">
+  <SlotPickerGroup label="Morning">
+    <SlotPickerItem value="09:30" />
+    <SlotPickerItem value="10:00" note="2 places left" />
+    <SlotPickerItem value="11:30" unavailable="Full" />
+  </SlotPickerGroup>
+  <SlotPickerGroup label="Afternoon">
+    <SlotPickerItem value="14:00" />
+  </SlotPickerGroup>
+</SlotPicker>
+
+// Controlled, with its own labels, and nothing on offer
+<SlotPicker value={slot} onValueChange={setSlot} aria-label="Sitting">
+  {sittings.length === 0 ? <SlotPickerEmpty>Nothing is open on this day.</SlotPickerEmpty> : null}
+  {sittings.map((sitting) => <SlotPickerItem key={sitting.id} value={sitting.id}>{sitting.name}</SlotPickerItem>)}
+</SlotPicker>
+```
+
+### sortable-list
+
+A list whose order the person sets, three ways: dragging a row by its handle (mouse, pen or touch), lifting it with the keyboard and moving it with the arrow keys, or pressing "Move up" and "Move down" buttons. Every move is read out.
+
+Use it: The order itself is the data: the stops of a plan, priorities, pictures in a gallery, columns to show. Always give the rows SortableMoveButtons or a SortableHandle (both is best): dragging alone leaves out people who cannot drag (WCAG 2.5.7). It is one vertical list; it does not move rows between lists or sort a grid. For a list sorted by a rule (newest first) use a select for the rule instead; for choosing rather than ordering use chip or checkboxes.
+
+```tsx
+const [stops, setStops] = useState(["market", "lunch", "museum"]);
+<SortableList values={stops} onValuesChange={setStops} aria-label="Stops, in order">
+  {stops.map((id) => (
+    <SortableItem key={id} value={id} label={NAMES[id]}>
+      <SortableHandle />
+      <span className="min-w-0 flex-1 truncate">{NAMES[id]}</span>
+      <SortableMoveButtons />
+    </SortableItem>
+  ))}
+</SortableList>
+
+// Uncontrolled: the list keeps the order and gives it to its children
+<SortableList defaultValues={["a", "b", "c"]} aria-label="Priorities">
+  {(order) => order.map((id) => <SortableItem key={id} value={id} label={id}>…</SortableItem>)}
+</SortableList>
+
+// Save once, when a row has been let go, not at every step it passes
+<SortableList values={stops} onValuesChange={setStops} onDropped={({ from, to, values }) => (from === to ? undefined : save(values))} aria-label="Stops, in order">…</SortableList>
+```
+
+### spinner
+
+A turning ring that says something is in progress, announced to assistive technology by its label.
+
+Use it: A short wait of unknown length. Inside a button use the button's `loading` prop; when the shape of the content is known use skeleton; when the amount done is known use progress.
+
+```tsx
+<Spinner />
+<Spinner size="lg" label="Loading projects" />
+<p className="flex items-center gap-2"><Spinner size="sm" label="Saving" /> Saving</p>
+```
+
+### stat
+
+A number tile: a label, a value, an optional change with its direction, and a slot for a sparkline.
+
+Use it: A headline figure on a dashboard or in a bento cell. Pass `change` as a magnitude ("12%"): the sign and the arrow are added from `direction`. For several figures compared over time use a chart or a table.
+
+```tsx
+<Stat label="Revenue" value="€48,200" change="12%" direction="up" changeLabel="vs last month" />
+<Stat label="Churn" value="2.1%" change="0.4 pts" direction="up" tone="negative" />
+<Stat
+  label="Uptime"
+  value="99.98%"
+  chart={
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="h-8 w-full" aria-hidden="true">
+      <polyline points="0,18 20,14 40,16 60,8 80,10 100,4" fill="none" strokeWidth="1.5" className="stroke-chart-1" />
+    </svg>
+  }
+/>
+```
+
+### status-line
+
+One line that says in words what is happening now ("Searching", "Writing a reply", "Done"), read out politely by screen readers, with an optional moving mark and a slot for a stop button.
+
+Use it: Beside a thread or any surface where work goes on that the person waits for: it is the one polite live region of that surface. Render it from the start, empty, and change its text: a region that appears together with its text is often not announced. It keeps its height when empty, so nothing jumps. For a wait with no words use spinner; for a measurable one use progress; for a result that must outlive the moment use alert or toaster.
+
+```tsx
+<StatusLine working={busy} action={busy ? <StatusLineAction onClick={stop}>Stop</StatusLineAction> : null}>
+  {busy ? "Searching three sources" : ""}
+</StatusLine>
+```
+
+### steps
+
+A rail that shows where one is in a sequence of steps: a row of thin segments, or numbered markers with titles, each step with a state (done, filled in for you, current, not started, skipped, blocked).
+
+Use it: Showing progress through a known, ordered set of steps: a booking, a sign-up, an import, a checklist that runs in order. Use "segments" above a card where space is short and "labelled" where the step names help. Pair it with StepsCount ("Step 2 of 5"), which says the same in words. For a measured amount of one task use progress; for the whole guided task with its buttons use wizard, which draws this rail itself; for moving between unordered views use tabs.
+
+```tsx
+<StepsCount current={2} total={4} />
+<Steps aria-label="Booking progress">
+  <Step state="done">Dates</Step>
+  <Step state="current">People</Step>
+  <Step state="upcoming">Extras</Step>
+  <Step state="upcoming">Review</Step>
+</Steps>
+
+// Numbered markers with titles; a finished step can be a button that goes back to it
+<Steps variant="labelled" aria-label="Import">
+  <Step state="done" onClick={() => goTo("file")}>Choose a file</Step>
+  <Step state="assumed" note="Taken from the file's first row">Match the columns</Step>
+  <Step state="current" description="About a minute">Check the rows</Step>
+  <Step state="skipped">Add notes</Step>
+</Steps>
+```
+
+### streaming-text
+
+Text that grows as it arrives, with a caret while it is arriving, that is never read out word by word: it is announced once, when it is finished.
+
+Use it: A reply from a model, a transcript or a log line that streams in. Pass the text so far and whether more is coming. It must not sit inside a live region (a thread is `aria-live="off"`); say "Writing a reply" through a status-line while it streams. For text that is already complete use a plain element; for a headline that animates in use text-reveal.
+
+```tsx
+<MessageContent>
+  <StreamingText text={reply} streaming={isStreaming} announceWhenDone onDone={saveReply} />
+</MessageContent>
+
+// A shorter spoken form, and words that fade in as they land
+<StreamingText text={reply} streaming={isStreaming} reveal="word" announceWhenDone="Three places found. The nearest is ten minutes away." />
+
+// The project's own renderer (Markdown, for example)
+<StreamingText text={reply} streaming={isStreaming}>{(text) => <Markdown>{text}</Markdown>}</StreamingText>
+```
+
+### switch
+
+An on/off switch.
+
+Use it: A setting that takes effect as soon as it is flipped. For a choice that is submitted with a form use checkbox; for a pressed/unpressed toolbar button use toggle.
+
+```tsx
+<Label><Switch defaultChecked /> Weekly summary</Label>
+<Switch aria-label="Dark mode" checked={dark} onCheckedChange={setDark} />
+```
+
+### table
+
+A semantic table with styled parts, inside a wrapper that scrolls sideways so it never overflows a narrow screen.
+
+Use it: Rows of the same kind of thing compared across columns. For sorting, filtering and paging build on these parts. For two or three facts per item use cards; for one number use stat.
+
+```tsx
+<Table>
+  <TableCaption>Invoices this quarter</TableCaption>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Invoice</TableHead>
+      <TableHead>Status</TableHead>
+      <TableHead numeric>Amount</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>INV-001</TableCell>
+      <TableCell>Paid</TableCell>
+      <TableCell numeric>€250.00</TableCell>
+    </TableRow>
+  </TableBody>
+  <TableFooter>
+    <TableRow>
+      <TableCell colSpan={2}>Total</TableCell>
+      <TableCell numeric>€250.00</TableCell>
+    </TableRow>
+  </TableFooter>
+</Table>
+```
+
+### tabs
+
+Panels that share one place, switched by a row of tabs. Two looks: an underline, or a segmented pill.
+
+Use it: Views of the same thing that people switch between without leaving the page. `variant="underline"` (the default) for sections of a page; `variant="pill"` for a compact switch between two to four views. For moving between pages use links (navbar, breadcrumb); for stacked sections that can be open together use accordion.
+
+```tsx
+<Tabs defaultValue="overview">
+  <TabsList aria-label="Project">
+    <TabsTrigger value="overview">Overview</TabsTrigger>
+    <TabsTrigger value="activity">Activity</TabsTrigger>
+  </TabsList>
+  <TabsContent value="overview">The overview.</TabsContent>
+  <TabsContent value="activity">The activity.</TabsContent>
+</Tabs>
+
+<Tabs defaultValue="month">
+  <TabsList variant="pill" aria-label="Billing period">
+    <TabsTrigger value="month">Monthly</TabsTrigger>
+    <TabsTrigger value="year">Yearly</TabsTrigger>
+  </TabsList>
+  <TabsContent value="month">Billed every month.</TabsContent>
+  <TabsContent value="year">Billed once a year.</TabsContent>
+</Tabs>
+```
+
+### tags-input
+
+A field that collects several short values as removable tags: typed and added with Enter or a comma, pasted as a list, picked from suggestions, removed by their button or with Backspace, each change said aloud.
+
+Use it: Free-form lists of words: labels on a note, email addresses to invite, skills. For choosing from a fixed list use combobox or chips; for one value use input.
+
+```tsx
+<TagsInput aria-label="Labels" defaultValue={["urgent"]} suggestions={["design", "bug", "later"]} name="labels" />
+```
+
+### textarea
+
+A multi-line text input that grows with its content, with an invalid state.
+
+Use it: Free text of more than one line: a message, a note, a description. Wrap it in field for a label and an error; use input for a single line.
+
+```tsx
+<Textarea placeholder="Tell us about the project" rows={4} />
+<Textarea aria-invalid="true" aria-label="Message" defaultValue="Too short" />
+```
+
+### theme-provider
+
+Holds the theme (light or dark, roundness, highlight colour), applies it to the page, remembers the visitor's choice, and avoids a flash of the wrong theme.
+
+Use it: Once, around the app in the root layout, when visitors or the product can change the theme. For a fixed theme, skip it and set the attributes on <html> by hand.
+
+```tsx
+// app/layout.tsx
+<html lang="en" suppressHydrationWarning>
+  <head><ThemeScript defaults={{ mode: "system", radius: "md", accent: "blue" }} /></head>
+  <body>
+    <ThemeProvider defaults={{ mode: "system", radius: "md", accent: "blue" }}>{children}</ThemeProvider>
+  </body>
+</html>
+
+// anywhere below
+const { theme, setTheme } = useTheme();
+setTheme({ mode: "dark" });
+setTheme({ accent: { hue: 262, chroma: 0.19 } });
+```
+
+### thread
+
+The scrolling log of a conversation: it follows the newest content while the person is at the bottom, stops the moment they scroll up, and offers a way back down.
+
+Use it: A conversation with an assistant or between people, where messages arrive over time. It holds no messages and no transport: render them inside it (message, streaming-text, part-frame). The log is deliberately silent (`aria-live="off"`): say what is happening through one status-line beside it, and the finished reply once through streaming-text's `announceWhenDone`. For a list that does not grow at the bottom use scroll-area.
+
+```tsx
+<Thread aria-label="Conversation with the assistant" className="h-[32rem]">
+  <ThreadContent>
+    {messages.length === 0 ? <ThreadEmpty>Ask anything to begin.</ThreadEmpty> : null}
+    {messages.map((message) => (
+      <ThreadTurn key={message.id} label={message.from === "user" ? "You" : "Assistant"}>
+        <Message from={message.from}>
+          <MessageBody><MessageContent>{message.text}</MessageContent></MessageBody>
+        </Message>
+      </ThreadTurn>
+    ))}
+  </ThreadContent>
+  <ThreadJump>Jump to latest</ThreadJump>
+</Thread>
+
+// Always show what the person just sent, even if they had scrolled up
+<Thread aria-label="Conversation" resumeKey={lastOwnMessageId}>…</Thread>
+```
+
+### tile-group
+
+A grid of large tiles, each a picture or an icon with a word, where one or several are chosen.
+
+Use it: A choice that is easier to make by looking than by reading: moods, styles, room types, plans. Each tile must carry a visible word; the picture alone is never the label. For short text-only options use chip (ChipGroup); for a compact switch between a few views use segmented-control; for a long list use select or combobox.
+
+```tsx
+<TileGroup type="multiple" defaultValue={["quiet"]} aria-label="What kind of day?">
+  <Tile value="quiet">
+    <TileMedia><img src="/quiet.jpg" alt="" /></TileMedia>
+    <TileLabel>Quiet</TileLabel>
+    <TileDescription>Gardens, reading rooms, slow walks</TileDescription>
+  </Tile>
+  <Tile value="lively">
+    <TileMedia><img src="/lively.jpg" alt="" /></TileMedia>
+    <TileLabel>Lively</TileLabel>
+  </Tile>
+</TileGroup>
+```
+
+### time-picker
+
+A time field made of an hour and a minute that are each stepped with the arrow keys or typed, with an AM/PM part where the locale uses a 12-hour clock. The value is a 24-hour "HH:mm" string.
+
+Use it: Any time of the person's own choosing: an opening hour, a reminder, an arrival. When the times on offer are a fixed list use slot-picker. Never the browser's native time input. Name it with `aria-label` or `aria-labelledby`.
+
+```tsx
+<p id="opens-label">Opens at</p>
+<TimePicker aria-labelledby="opens-label" defaultValue="09:30" minuteStep={5} name="opens" locale="en-GB" />
+
+// Controlled, limited, 12-hour whatever the locale, with translated names
+<TimePicker
+  value={time}
+  onValueChange={setTime}
+  min="08:00"
+  max="18:00"
+  hourCycle={12}
+  aria-label="Pick-up time"
+  labels={{ hour: "Hour", minute: "Minute", period: "Morning or afternoon", empty: "Not set" }}
+/>
+```
+
+### timeline
+
+An ordered list of numbered rows joined by a line: each with an optional time, a title and content, and a state (done, current, upcoming).
+
+Use it: Things that happen in an order: the parts of a day, the stages of an order or a delivery, a history of changes, the steps of a plan. The number and the state are read out with each row. For the steps of a form the person is filling in use steps; for rows people reorder use sortable-list; for unordered items use a plain list.
+
+```tsx
+<Timeline aria-label="Saturday">
+  <TimelineItem state="done">
+    <TimelineTime dateTime="2026-03-14T09:30">09:30</TimelineTime>
+    <TimelineTitle>Market walk</TimelineTitle>
+    <TimelineContent>Meet at the north gate.</TimelineContent>
+  </TimelineItem>
+  <TimelineItem state="current">
+    <TimelineTime dateTime="2026-03-14T12:30">12:30</TimelineTime>
+    <TimelineTitle>Lunch</TimelineTitle>
+  </TimelineItem>
+  <TimelineItem>
+    <TimelineTitle>Free afternoon</TimelineTitle>
+  </TimelineItem>
+</Timeline>
+```
+
+### toaster
+
+The place where toasts appear: sonner's Toaster drawn with the theme's tokens, and its `toast` function.
+
+Use it: Short confirmations and errors that need no decision ("Saved", "Could not connect"). Render one Toaster in the root layout, then call `toast` from anywhere on the client. For something that must be answered use dialog; for a message that belongs to a field or a section, show it there.
+
+```tsx
+// app/layout.tsx
+<body>
+  {children}
+  <Toaster />
+</body>
+
+// any client component
+<Button onClick={() => toast.success("Saved", { description: "Your changes are live." })}>Save</Button>
+```
+
+### toggle-group
+
+A joined row of toggles where one (type="single") or several (type="multiple") are on.
+
+Use it: A compact choice between a few short options or icons: alignment, a view switcher, text styles. For options with longer labels use radio-group (one) or checkboxes (several); for switching panels use tabs.
+
+```tsx
+<ToggleGroup type="single" defaultValue="grid" aria-label="View" variant="outline">
+  <ToggleGroupItem value="grid">Grid</ToggleGroupItem>
+  <ToggleGroupItem value="list">List</ToggleGroupItem>
+</ToggleGroup>
+<ToggleGroup type="multiple" aria-label="Text style" size="sm">
+  <ToggleGroupItem value="italic" aria-label="Italic"><Italic strokeWidth={1.5} /></ToggleGroupItem>
+  <ToggleGroupItem value="underline" aria-label="Underline"><Underline strokeWidth={1.5} /></ToggleGroupItem>
+</ToggleGroup>
+```
+
+### toggle
+
+A button that stays pressed: on or off.
+
+Use it: A toolbar state such as bold, mute or pin. For a setting use switch; for several toggles that belong together, or a pick-one row, use toggle-group.
+
+```tsx
+<Toggle aria-label="Italic"><Italic strokeWidth={1.5} /></Toggle>
+<Toggle variant="outline" size="sm" defaultPressed>Pinned</Toggle>
+```
+
+### toolbar
+
+A row of controls (buttons, toggles, toggle groups, links, separators) that is one stop in the Tab order and moved through with the arrow keys, to the WAI-ARIA toolbar pattern.
+
+Use it: A cluster of related commands over a piece of content: text formatting over an editor, tools over a canvas, actions over a list. For a site's links use navbar; for two to five choices of which one is on use segmented-control.
+
+```tsx
+<Toolbar aria-label="Formatting">
+  <ToolbarToggleGroup type="multiple" aria-label="Style">
+    <ToolbarToggleItem value="bold" aria-label="Bold"><Bold /></ToolbarToggleItem>
+    <ToolbarToggleItem value="italic" aria-label="Italic"><Italic /></ToolbarToggleItem>
+  </ToolbarToggleGroup>
+  <ToolbarSeparator />
+  <ToolbarButton>Share</ToolbarButton>
+</Toolbar>
+```
+
+### tooltip
+
+A few words that appear beside a control on hover or keyboard focus.
+
+Use it: Naming an icon-only button or adding a short hint. It does not open on touch, so never put anything needed there: the control keeps its own `aria-label`. For content people interact with use popover. Put one TooltipProvider around the app (root layout); every Tooltip must be inside one.
+
+```tsx
+<TooltipProvider>
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <Button variant="ghost" size="icon" aria-label="Copy link"><Link2 /></Button>
+    </TooltipTrigger>
+    <TooltipContent>Copy link</TooltipContent>
+  </Tooltip>
+</TooltipProvider>
+```
+
+### tour
+
+A guided walk through an interface: a card beside each element in turn, with the element ringed, its step number ("2 of 5"), Back, Next and Skip, focus moved into the card, the element scrolled into view, and Escape to end at any point.
+
+Use it: Showing a new or changed interface once, on request or the first time: where things are, a new feature. Keep it to a few steps and let people leave at once; never block the page. For one hint use tooltip or popover; for a task done in steps use wizard.
+
+```tsx
+<Tour
+  open={touring}
+  onOpenChange={setTouring}
+  steps={[
+    { target: "#search", title: "Search", body: "Find any file by its name or its words." },
+    { target: "#share", title: "Share", body: "Send a link to the people you work with." },
+  ]}
+/>
+```
+
+### tree-view
+
+A hierarchy of items that open and close (folders and files, sections and pages), moved through to the WAI-ARIA tree pattern: Up and Down through what is visible, Right to open or go in, Left to close or go up, Home, End, typing a letter to jump, * to open every sibling, and Enter to choose.
+
+Use it: Navigating or choosing within nested items: a file tree, a table of contents, categories. For flat lists use a list or virtual-list; for a few levels of site links use navigation-menu; for nested data to compare use data-grid grouping.
+
+```tsx
+<TreeView
+  aria-label="Files"
+  items={[
+    { id: "src", label: "src", children: [{ id: "app", label: "app.tsx" }, { id: "lib", label: "lib", children: [{ id: "cn", label: "cn.ts" }] }] },
+    { id: "readme", label: "README.md" },
+  ]}
+  defaultExpanded={["src"]}
+  onSelectedChange={(id) => open(id)}
+/>
+```
+
+### undo-line
+
+A line that stays where something was just done, says what it was, and offers to undo it.
+
+Use it: After an action that can be taken back, inside the place it happened: a row removed from a plan, a message archived, a change applied by an assistant. It stays until it is dismissed or the next action replaces it, so it is not missed the way a toast is by someone using a screen reader, a magnifier or a slow hand. For news that needs no answer and is unrelated to one place use toaster; for a decision before the action use dialog.
+
+```tsx
+{removed ? (
+  <UndoLine>
+    <UndoLineMessage>Lunch was removed from Saturday.</UndoLineMessage>
+    <UndoLineAction onClick={restore}>Undo</UndoLineAction>
+    <UndoLineDismiss aria-label="Dismiss" onClick={() => setRemoved(null)} />
+  </UndoLine>
+) : null}
+```
+
+### video-player
+
+The parts of a video player around a `<video>` element the project renders: a frame that keeps its shape, controls that step back while it plays, play, mute, volume, time, a scrubber, captions, speed, full screen, and words for loading and failure.
+
+Use it: Any video a person controls: a clip on a page, a lesson, a recording. The project gives the element its sources (a file, or HLS attached to the element); the parts only drive it, so compose the ones the clip needs. Nothing plays by itself: for a silent, looping decoration use a plain `<video muted loop>` with its own pause control. For sound alone use audio-player; for a picture viewer use lightbox.
+
+```tsx
+<VideoPlayer aria-label="How the kiln is loaded" defaultCaptions>
+  <VideoPlayerVideo src="/kiln.mp4" poster="/kiln.jpg">
+    <track kind="captions" src="/kiln.en.vtt" srcLang="en" label="English" />
+  </VideoPlayerVideo>
+  <VideoPlayerLoading />
+  <VideoPlayerError />
+  <Captions />
+  <VideoPlayerControls>
+    <VideoPlayerScrubber />
+    <VideoPlayerControlsRow>
+      <VideoPlayerPlay />
+      <VideoPlayerMute />
+      <VideoPlayerVolume />
+      <VideoPlayerTime />
+      <VideoPlayerCaptionsButton className="ms-auto" />
+      <VideoPlayerRate />
+      <VideoPlayerFullscreen />
+    </VideoPlayerControlsRow>
+  </VideoPlayerControls>
+</VideoPlayer>
+```
+
+### virtual-list
+
+A long list or grid that renders only the rows in view: thousands of items of any height in a box that scrolls, or down a page that scrolls with the window, each still announced with its position in the whole list, with a way to go to an item and to come back to where the person was.
+
+Use it: More items than the page should hold at once (a few hundred or more): a feed, a log, search results, a picture library. Rows may have any height: each is measured once it is drawn and the rest are estimated, and the view does not jump when a row above it turns out taller. Give the box a height and a name (`aria-label`); or, where the list is the page (a feed, results under a header), `scroll="window"` and no height: it then grows to its full length and the window scrolls it. For a short list render the rows plainly; for a conversation that grows at the bottom use thread; for pages of results use pagination. Written here on ResizeObserver instead of adding a virtualisation package: a headless one would bring the offsets but not the roles, the positions for screen readers, the kept focus or the restoration, which are most of this file.
+
+```tsx
+// Rows of any height
+<VirtualList count={messages.length} estimateSize={72} getKey={(index) => messages[index].id} aria-label="Messages" className="h-96 rounded-surface border">
+  {(index) => <article className="border-b p-3">{messages[index].text}</article>}
+</VirtualList>
+
+// A grid, as many columns as fit; the place is remembered for this tab
+<VirtualGrid count={pictures.length} columns={{ minWidth: 160 }} gap={8} estimateSize={160} restoreKey="library" aria-label="Pictures" className="h-[32rem]">
+  {(index) => <img src={pictures[index].src} alt={pictures[index].alt} className="aspect-square w-full rounded-control object-cover" />}
+</VirtualGrid>
+
+// The page scrolls, not a box: no height, and rows above and below the window are not rendered
+<VirtualList scroll="window" count={results.length} estimateSize={96} getKey={(index) => results[index].id} aria-label="Results">
+  {(index) => <ResultCard result={results[index]} />}
+</VirtualList>
+
+// Going to an item
+const list = useRef<VirtualListHandle>(null);
+<VirtualList handleRef={list} count={10000} aria-label="Lines">{(index) => <p className="p-2">Line {index + 1}</p>}</VirtualList>
+<Button onClick={() => list.current?.scrollToIndex(4999, { align: "center" })}>Go to line 5,000</Button>
+```
+
+### visually-hidden
+
+Text that screen readers read and sighted people do not see, such as the name of an icon-only control or a heading that the layout makes obvious; with `focusable`, it appears while it has keyboard focus.
+
+Use it: Words that only assistive technology needs. For a link past repeated content use skip-link; for an icon button's name prefer `aria-label` on the button.
+
+```tsx
+<button type="button"><Bell aria-hidden="true" /><VisuallyHidden>Notifications</VisuallyHidden></button>
+```
+
+### wizard
+
+The shell of a guided task done one step at a time inside a card: a title with "Step 2 of 5", a rail of the steps, the current step, and Back, Skip and a main button named after what the step does.
+
+Use it: A task that is easier one question at a time and has a known order: a booking, a set-up, an application. It keeps where one is (controlled or not), moves focus to each new step's heading, and blocks the main button with a stated reason while a step is not answered. Where a server decides what comes next, control it: give `step`, and `onNext`, `onBack` and `onSkip` in place of the wizard's own moves, with `pending` while the answer is on its way; the step still slides in and its heading still takes focus when `step` changes. For a short form show all the fields at once (field); for the rail alone use steps; for unordered sections use tabs or accordion. What each step contains is yours: the wizard holds no answers.
+
+```tsx
+const [people, setPeople] = useState(0);
+<Wizard
+  steps={[
+    { id: "dates", label: "Dates" },
+    { id: "people", label: "People", canContinue: people > 0, blockedReason: "Say how many people are coming." },
+    { id: "extras", label: "Extras", optional: true },
+    { id: "review", label: "Review" },
+  ]}
+  defaultStep="dates"
+  onComplete={book}
+>
+  <WizardHeader>Book a table</WizardHeader>
+  <WizardRail />
+  <WizardStep id="dates" title="Which day?">…</WizardStep>
+  <WizardStep id="people" title="How many people?">…</WizardStep>
+  <WizardStep id="extras" title="Anything to add?">…</WizardStep>
+  <WizardStep id="review" title="Check and confirm">…</WizardStep>
+  <WizardFooter>
+    <WizardBack>Back</WizardBack>
+    <WizardSkip>Skip</WizardSkip>
+    <WizardNext>{step === "review" ? "Confirm" : "Continue"}</WizardNext>
+  </WizardFooter>
+</Wizard>
+
+// Driven from outside: the server says which step is next, and the rail's states are the project's
+<Wizard
+  steps={flow.steps.map((item) => ({ id: item.id, label: item.label, optional: item.optional, state: item.skipped ? "skipped" : undefined }))}
+  step={flow.current}
+  pending={saving}
+  onNext={(current) => submit(current.id)}
+  onBack={(current) => goBackFrom(current.id)}
+  onSkip={(current) => skip(current.id)}
+>…</Wizard>
+```
+
+## Layout
+
+### aspect
+
+Holds its content at a fixed width-to-height ratio, so space is reserved before an image, video or canvas loads.
+
+Use it: Media whose size is not known until it loads, or a tile that must keep its shape at any width. Make the child fill it (`size-full object-cover`). For plain CSS needs the `aspect-video` utility is enough.
+
+```tsx
+<Aspect ratio={16 / 9} className="rounded-surface border">
+  <img src="/shots/hero.jpg" alt="The studio" className="size-full object-cover" />
+</Aspect>
+<Aspect ratio={1}><div className="size-full bg-muted" /></Aspect>
+```
+
+### bento-grid
+
+A grid of flat cards of unequal sizes. One column on a phone, two on a tablet, then 2, 3, 4 or 6: decided by the grid's own width, so it works inside any container.
+
+Use it: Showing several features, figures or pieces of media as one composed block. Cells take `span` and `rowSpan`; spans are clamped to the columns there are. For equal cards use grid; for a single surface use card.
+
+```tsx
+// Feature block: one wide lead cell, two small ones, a full-width strip.
+<BentoGrid columns={3}>
+  <BentoCell span={2} rowSpan={2}>
+    <BentoCellHeader>
+      <BentoCellTitle>Themable from one place</BentoCellTitle>
+      <BentoCellDescription>Light or dark, square to round, any highlight colour.</BentoCellDescription>
+    </BentoCellHeader>
+    <BentoCellMedia><img src="/shots/theme.png" alt="" /></BentoCellMedia>
+  </BentoCell>
+  <BentoCell><BentoCellHeader><BentoCellTitle>Accessible</BentoCellTitle></BentoCellHeader></BentoCell>
+  <BentoCell><BentoCellHeader><BentoCellTitle>Fast</BentoCellTitle></BentoCellHeader></BentoCell>
+  <BentoCell span="full"><BentoCellHeader><BentoCellTitle>Yours to edit</BentoCellTitle></BentoCellHeader></BentoCell>
+</BentoGrid>
+
+// Dashboard: four figures on top, a wide chart beside a tall list.
+<BentoGrid columns={4} rowHeight="8rem">
+  <BentoCell><Stat label="Revenue" value="€48k" className="border-0" /></BentoCell>
+  <BentoCell><Stat label="Orders" value="1,204" className="border-0" /></BentoCell>
+  <BentoCell><Stat label="Visitors" value="18.2k" className="border-0" /></BentoCell>
+  <BentoCell><Stat label="Refunds" value="12" className="border-0" /></BentoCell>
+  <BentoCell span={3} rowSpan={3}>…chart…</BentoCell>
+  <BentoCell rowSpan={3}>…recent activity…</BentoCell>
+</BentoGrid>
+
+// Link mosaic: six columns, mixed sizes, gaps back-filled, every cell a link.
+<BentoGrid columns={6} dense>
+  <BentoCell span={4} rowSpan={2} interactive asChild><a href="/work/atlas">…</a></BentoCell>
+  <BentoCell span={2} interactive asChild><a href="/work/north">…</a></BentoCell>
+  <BentoCell span={2} interactive asChild><a href="/work/field">…</a></BentoCell>
+  <BentoCell span={3} interactive asChild><a href="/work/tide">…</a></BentoCell>
+  <BentoCell span={3} interactive asChild><a href="/work/loom">…</a></BentoCell>
+</BentoGrid>
+```
+
+### container
+
+Centres content at the page width with the page gutter on both sides. Four sizes: narrow, page, wide, full.
+
+Use it: Around the content of every page band so edges line up down the page. "narrow" for reading text, "wide" for galleries and dashboards, "full" to keep only the gutter. Section already wraps its children in one.
+
+```tsx
+<Container>
+  <h1>Pricing</h1>
+</Container>
+<Container size="narrow" asChild>
+  <article>Long-form text…</article>
+</Container>
+```
+
+### grid
+
+A responsive grid of equal columns that fits as many as the width allows, from a minimum column width. No breakpoints.
+
+Use it: A set of like items: cards, logos, stats, thumbnails. It reflows inside any width, including a sidebar. For tiles of different sizes use bento-grid; for two fixed columns use split.
+
+```tsx
+<Grid min="16rem" gap="md">
+  <Card>…</Card>
+  <Card>…</Card>
+  <Card>…</Card>
+</Grid>
+<Grid min="9rem" gap="sm" fit="fill">{logos}</Grid>
+```
+
+### map-frame
+
+The frame around a map, not a map: it holds the map's size, shows a still until the person asks for the map, keeps a text list beside it, and takes the map to full screen and back. The map engine is yours.
+
+Use it: Any page that shows a map from any engine (MapLibre, Leaflet, a hosted maps script). It gives the map what an engine does not: no request to a third party before the person presses the button (put the line about that in MapFrameNotice), no layout shift, the same information as a list (MapFrameList) so that the map is never the only way to it, a way to skip past the map with the keyboard, and full screen that behaves as a modal. For a still picture of a place with no interaction use an image in aspect.
+
+```tsx
+<MapFrame aria-label="Map of the three stops">
+  <MapFrameStage className="aspect-video">
+    <MapFramePlaceholder>
+      <MapFrameActivate>Show the map</MapFrameActivate>
+      <MapFrameNotice>The map is loaded from Example Maps, which will see your address.</MapFrameNotice>
+    </MapFramePlaceholder>
+    <MapFrameCanvas><MyMapEngine stops={stops} /></MapFrameCanvas>
+    <MapFrameToolbar>
+      <MapFrameFullscreen />
+    </MapFrameToolbar>
+  </MapFrameStage>
+  <MapFrameList>
+    <ol>{stops.map((stop) => <li key={stop.id}>{stop.name}, {stop.address}</li>)}</ol>
+  </MapFrameList>
+</MapFrame>
+```
+
+### marquee
+
+A row that scrolls sideways without end. It pauses on hover and on keyboard focus, and under reduced motion it is an ordinary wrapped row.
+
+Use it: A strip of logos, short quotes or tags where no single item must be read. Not for content the reader needs: everything is also in the markup once, but it moves. For a few items that fit, use stack or grid.
+
+```tsx
+<Marquee aria-label="Clients" speed="slow">
+  <img src="/logos/atlas.svg" alt="Atlas" className="h-8 w-auto" />
+  <img src="/logos/north.svg" alt="North" className="h-8 w-auto" />
+  <img src="/logos/field.svg" alt="Field" className="h-8 w-auto" />
+</Marquee>
+<Marquee direction="right" speed={25} gap="1rem" fade={false}>
+  <Badge variant="outline">Design</Badge>
+  <Badge variant="outline">Build</Badge>
+  <Badge variant="outline">Launch</Badge>
+</Marquee>
+```
+
+### pattern
+
+A quiet background of dots, a grid or diagonal lines drawn in the theme's hairline colour, filling the box it sits in, behind the content and hidden from screen readers.
+
+Use it: A section or a card that needs a texture to set it apart without a colour or a gradient: a hero, an empty state, a canvas. Keep it faint; for a photograph or an illustration use an image.
+
+```tsx
+<section className="relative overflow-hidden">
+  <Pattern variant="grid" />
+  <h2 className="relative">Plans</h2>
+</section>
+```
+
+### section
+
+A band of a page with consistent vertical rhythm, an optional eyebrow, title and description, and three tones: default, muted, inverse.
+
+Use it: Every top-level block of a marketing or content page. "inverse" makes a dark band on a light page and re-themes everything inside it. Inside an app screen use stack and card instead.
+
+```tsx
+<Section eyebrow="Features" title="Everything in one place" description="Built on the same tokens.">
+  <BentoGrid>…</BentoGrid>
+</Section>
+<Section tone="inverse" align="center" title="Ready to start?">
+  <Button>Get in touch</Button>
+</Section>
+<Section tone="muted" spacing="sm" container="narrow">Plain content, no header.</Section>
+```
+
+### split
+
+Two columns, usually media beside text, that stack into one on a narrow width. A ratio between the columns and a reverse option.
+
+Use it: A feature row, a hero with an image, a form beside its explanation. Give it exactly two children. Alternate `reverse` down a page for a zigzag. For more than two columns use grid.
+
+```tsx
+<Split ratio="3:2">
+  <SplitMedia><img src="/shots/dashboard.png" alt="The dashboard" /></SplitMedia>
+  <SplitContent>
+    <h2 className="text-3xl font-medium">See everything at once</h2>
+    <p className="text-muted-foreground">One screen for the whole week.</p>
+  </SplitContent>
+</Split>
+<Split reverse align="start" gap="lg">
+  <SplitMedia>…</SplitMedia>
+  <SplitContent>…</SplitContent>
+</Split>
+```
+
+### stack
+
+A flex row or column with a gap from a fixed scale, and props for alignment, distribution and wrapping.
+
+Use it: Spacing a run of siblings evenly: form fields, a button row, a header with actions. For columns that reflow by width use grid; for unequal tiles use bento-grid.
+
+```tsx
+<Stack gap="lg">
+  <h2>Title</h2>
+  <p>Body</p>
+</Stack>
+<Stack direction="horizontal" gap="sm" align="center" justify="between" wrap>
+  <span>Plan</span>
+  <Button size="sm">Change</Button>
+</Stack>
+<Stack asChild gap="xs"><ul><li>One</li><li>Two</li></ul></Stack>
+```
+
+## Motion and transitions
+
+### animated-beam
+
+A flat line drawn between two elements inside a container, bowed if asked, along which a row of dots lights up in turn from the start to the end, showing that something flows from one to the other; it follows the elements as the layout changes and stands still under reduced motion.
+
+Use it: A diagram in a page that says data or work moves between parts: a source feeding a product, a step handing to the next. Decoration: say the same in words nearby. For a real diagram the person edits use flow-diagram; for amounts use sankey-chart.
+
+```tsx
+const box = useRef(null), a = useRef(null), b = useRef(null);
+<div ref={box} className="relative flex justify-between">
+  <div ref={a}>Source</div>
+  <div ref={b}>Product</div>
+  <AnimatedBeam containerRef={box} fromRef={a} toRef={b} curvature={40} />
+</div>
+```
+
+### confetti
+
+A short burst of flat paper pieces in the chart colours from a point, falling and fading on a canvas over the page, started from code (the handle's `fire`) and never under reduced motion; it says nothing and takes no clicks.
+
+Use it: Marking a rare success the person worked for: a first project published, a goal reached. Never for routine actions, never on page load. Say the success in words as well (a toast, a heading): the burst is decoration.
+
+```tsx
+const confetti = useRef<ConfettiHandle>(null);
+<Confetti handleRef={confetti} />
+<Button onClick={(e) => confetti.current?.fire({ x: e.clientX, y: e.clientY })}>Publish</Button>
+```
+
+### explainer
+
+Turns an explainer spec (plain JSON: scenes of a title, any chart, a map, a 3D model, a then-and-now comparison, a quote or a caption) into a film on film-stage: playable, scrubbable, with captions, narration in step, a provenance label on every scene that says how it was made, and frames drawn on request for export.
+
+Use it: An assistant or a project describes a short explanatory film as data and wants it played: a story with numbers, a report as a film, a change on a map. Validate the spec with lib/explainer-spec first; a spec with faults shows them in words instead of a film. For a film drawn by hand use film-stage; for a video file use video-player.
+
+```tsx
+<Explainer spec={spec} />
+
+// Arranged by the project, and exported frame by frame by scripts/export-film.ts
+<Explainer spec={spec} deterministic exportName="main">
+  <FilmStageFrame aspect={16 / 9}>
+    <ExplainerProvenance />
+    <ExplainerCaptions />
+  </FilmStageFrame>
+</Explainer>
+```
+
+### film-stage
+
+A stage for a sequence of timed scenes with a transport: it owns the clock and the chrome (play, time bar, speed, sound), mounts the scene for the current moment, cuts or crossfades between scenes, and can draw any moment on request for export.
+
+Use it: Content the project draws itself from a time: an animated explainer, a story in scenes, a slideshow with narration, a film assembled from markup, SVG or canvas. Each scene gets its own local time and draws from it, so any frame can be drawn again exactly. The stage is the clock other things follow: scrubber, scene-strip, captions and hotspots work inside it as they do inside video-player, and any number of sounds (a clip for each narrated line, a bed under them) are kept in step, each from its own start for its own length. For a video or sound file use video-player or audio-player; for motion tied to scrolling use scroll-scene; for a set of pictures a person pages through use carousel.
+
+```tsx
+const scenes = [
+  { id: "title", duration: 4, label: "Title", children: <h2 className="p-8 text-3xl">How a pot is thrown</h2> },
+  { id: "wheel", duration: 6, label: "On the wheel", transition: "crossfade" as const, render: ({ progress }) => <Wheel turn={progress} /> },
+];
+<FilmStage scenes={scenes} aria-label="How a pot is thrown">
+  <FilmStageFrame aspect={16 / 9}>
+    <Captions cues={cues} lang="en" />
+  </FilmStageFrame>
+  <FilmStageAudio src="/narration.mp3" />
+  <FilmStageControls>
+    <FilmStageScrubber />
+    <FilmStageControlsRow>
+      <FilmStagePreviousScene />
+      <FilmStagePlay />
+      <FilmStageNextScene />
+      <FilmStageMute />
+      <FilmStageTime />
+      <FilmStageRate className="ms-auto" />
+    </FilmStageControlsRow>
+  </FilmStageControls>
+  <FilmStageSceneStrip />
+</FilmStage>
+
+// One clip for each narrated line and a bed under them; each follows the clock, the speed, a seek and the mute
+<FilmStage scenes={scenes} loop onSceneChange={(scene) => track(scene.id)} aria-label="How a pot is thrown">
+  <FilmStageFrame />
+  <FilmStageAudio src="/bed.mp3" volume={0.3} />
+  {lines.map((line) => <FilmStageAudio key={line.id} src={line.src} start={line.start} duration={line.length} />)}
+</FilmStage>
+
+// Export: a headless browser draws each frame, with no timer running on the page
+<FilmStage scenes={scenes} deterministic exportName="main" aria-label="How a pot is thrown">…</FilmStage>
+// in the page, from the exporter: await window.__filmStage.main.renderAt(frame / 30), then take the picture
+```
+
+### layout-transition
+
+A shared element that animates from one place to another: render Morph with the same layoutId in two places and it travels between them.
+
+Use it: A tabs or navigation indicator that slides to the active item, a card that grows into its detail view, a selection highlight. Both places must be in the same React tree. Between pages use view-transition; for content that only appears and disappears use presence.
+
+```tsx
+const [active, setActive] = useState("overview");
+<MorphGroup id="section-tabs">
+  <div className="flex gap-1">
+    {["overview", "pricing", "docs"].map((tab) => (
+      <button key={tab} onClick={() => setActive(tab)} className="relative h-control rounded-control px-4 text-sm">
+        {active === tab ? <Morph layoutId="indicator" className="absolute inset-0 rounded-control bg-accent" /> : null}
+        <span className="relative capitalize">{tab}</span>
+      </button>
+    ))}
+  </div>
+</MorphGroup>
+```
+
+### magnetic
+
+A wrapper whose child is gently pulled toward the pointer while it is hovered, and springs back when the pointer leaves.
+
+Use it: The one main call to action on a marketing page, or an icon button that should feel alive. Not for every button, not inside dense interfaces, and it does nothing on touch screens.
+
+```tsx
+<Magnetic>
+  <Button size="lg">Start a project</Button>
+</Magnetic>
+<Magnetic strength={0.5}>
+  <Button variant="outline" size="icon" aria-label="Play"><Play /></Button>
+</Magnetic>
+```
+
+### number-ticker
+
+A number that counts up to its value when it scrolls into view, formatted with Intl.NumberFormat.
+
+Use it: A headline statistic: customers, revenue, a percentage. Not for values that update live (render those directly), and not for more than a few on one screen.
+
+```tsx
+<NumberTicker value={12480} />
+<NumberTicker value={0.9997} options={{ style: "percent", maximumFractionDigits: 2 }} />
+<NumberTicker value={48000} locale="de-DE" options={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
+```
+
+### orbit
+
+Items set evenly on a ring around a centre that turns slowly, the items staying upright, with the centre in the middle; it pauses while hovered or focused, and under reduced motion the ring stands still.
+
+Use it: Showing that several things connect to one: integrations around a product, sources around a result. Use few items (three to eight) of the same size, each with its own name. For a row of logos use marquee; for a real network use network-graph.
+
+```tsx
+<Orbit center={<Logo />} items={[<Icon key="a" />, <Icon key="b" />, <Icon key="c" />]} itemLabels={["Maps", "Charts", "Films"]} />
+```
+
+### page-transition
+
+Wraps page content and plays a short enter (a fade and a small rise) each time the route changes.
+
+Use it: The content area of an app or site, once, in the layout. The first page load is not animated. Where the browser supports it and elements should morph between pages, use view-transition instead; do not use both.
+
+```tsx
+// app/template.tsx (Next.js). A template is re-created on navigation; the pathname is the key.
+"use client";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { PageTransition } from "@/components/motion/page-transition";
+
+export default function Template({ children }: { children: ReactNode }) {
+  return <PageTransition routeKey={usePathname()}>{children}</PageTransition>;
+}
+```
+
+### parallax
+
+A clipped frame whose layer moves at a different speed from the page as it scrolls past.
+
+Use it: A background image or a decorative layer behind a section. The frame needs a height of its own (an aspect ratio or a fixed height). Not for text that must be read while it moves; for a pinned, scroll-told sequence use scroll-scene.
+
+```tsx
+<Parallax speed={0.3} className="aspect-video rounded-surface">
+  <img src="/landscape.jpg" alt="" className="size-full object-cover" />
+</Parallax>
+```
+
+### presence
+
+Animates its children in when they are shown and out before they are removed.
+
+Use it: Conditional UI that is not a Radix primitive: an inline notice, a revealed panel, a step that swaps. Radix dialogs, popovers and menus already animate with their own classes; for content entering on scroll use reveal.
+
+```tsx
+const [open, setOpen] = useState(false);
+<Button onClick={() => setOpen((value) => !value)}>Toggle</Button>
+<Presence show={open} preset="slide-up" className="mt-4 rounded-surface border p-4">
+  Saved. Your changes are live.
+</Presence>
+```
+
+### reveal
+
+Fades and moves its content into place when it scrolls into view.
+
+Use it: A section, card or image that should arrive as the page is read. For a list revealed one after another use stagger; for a heading use text-reveal; for conditional UI that mounts and unmounts use presence.
+
+```tsx
+<Reveal>
+  <h2 className="text-2xl font-medium">Built to be owned</h2>
+</Reveal>
+<Reveal direction="start" distance={40} delay={0.1} once={false}>
+  <img src="/studio.jpg" alt="The studio" className="rounded-surface" />
+</Reveal>
+```
+
+### scroll-progress
+
+A thin bar fixed to the top of the viewport that fills as the page, or one element, is scrolled through.
+
+Use it: Long reading pages: an article, documentation, a case study. Pass `target` to follow the article rather than the whole page. Not a loading indicator (use a progress control for that).
+
+```tsx
+<ScrollProgress />
+
+const article = useRef<HTMLElement>(null);
+<ScrollProgress target={article} className="h-1" />
+<article ref={article}>…</article>
+```
+
+### scroll-scene
+
+A tall section with a pinned viewport whose children are driven by scroll progress from 0 to 1, for scroll-told sequences.
+
+Use it: A product story told as the visitor scrolls: steps that replace each other, a device that turns, a diagram that builds. Use sparingly, one or two per page. For a simple entrance use reveal; for a drifting background use parallax.
+
+```tsx
+<ScrollScene length={3}>
+  <ScrollSceneStep from={0} to={0.33} className="grid place-items-center p-6">
+    <h2 className="text-3xl font-medium">Design</h2>
+  </ScrollSceneStep>
+  <ScrollSceneStep from={0.33} to={0.66} className="grid place-items-center p-6">
+    <h2 className="text-3xl font-medium">Build</h2>
+  </ScrollSceneStep>
+  <ScrollSceneStep from={0.66} to={1} className="grid place-items-center p-6">
+    <h2 className="text-3xl font-medium">Launch</h2>
+  </ScrollSceneStep>
+</ScrollScene>
+
+<ScrollScene length={2}>
+  {(progress, active) => <Dial progress={progress} still={!active} />}
+</ScrollScene>
+
+function Dial({ progress, still }: { progress: MotionValue<number>; still: boolean }) {
+  const rotate = useTransform(progress, [0, 1], [0, 180]);
+  return <motion.div className="size-40 border" style={{ rotate: still ? 0 : rotate }} />;
+}
+```
+
+### spotlight
+
+A surface on which a soft light in the highlight colour follows the pointer.
+
+Use it: A hero panel, a feature card or a call-to-action band that should respond to the pointer. Give it a border and a background like any surface. Decoration only: it does nothing on touch screens, so never rely on it to show something.
+
+```tsx
+<Spotlight className="rounded-surface border bg-card p-8">
+  <h3 className="text-xl font-medium">Made to be changed</h3>
+  <p className="text-muted-foreground">Every component is yours to edit.</p>
+</Spotlight>
+<Spotlight size={640} className="rounded-surface border p-12">…</Spotlight>
+```
+
+### stagger
+
+A container whose items fade and move into place one after another when it scrolls into view.
+
+Use it: A grid of cards, a feature list, a row of logos. For one block use reveal; for the words of a heading use text-reveal.
+
+```tsx
+<Stagger className="grid gap-4 sm:grid-cols-3" interval={0.08}>
+  <StaggerItem><Card>Design</Card></StaggerItem>
+  <StaggerItem><Card>Build</Card></StaggerItem>
+  <StaggerItem><Card>Launch</Card></StaggerItem>
+</Stagger>
+```
+
+### text-reveal
+
+Reveals a heading word by word, or line by line, when it scrolls into view.
+
+Use it: A headline or a short statement. Not for paragraphs of body text (use reveal on the block), and not for text that changes while it is shown.
+
+```tsx
+<TextReveal as="h1" className="text-4xl font-medium" playOnLoad>
+  Websites, apps and systems that last
+</TextReveal>
+<TextReveal as="p" by="line" interval={0.12} className="max-w-prose text-xl">
+  We design the brand, build the product and stay to run it.
+</TextReveal>
+```
+
+### tilt
+
+A wrapper that tilts its content in 3D toward the pointer on hover and springs back, with an optional glare.
+
+Use it: A featured card, a product shot, a pricing plan worth lifting off the page. One or a few per view; not for forms or anything read at length, and it does nothing on touch screens.
+
+```tsx
+<Tilt max={8} glare className="max-w-sm">
+  <Card>
+    <CardHeader>
+      <CardTitle>Studio plan</CardTitle>
+      <CardDescription>Everything, for one team</CardDescription>
+    </CardHeader>
+  </Card>
+</Tilt>
+```
+
+### view-transition
+
+View transitions two ways: wrappers over React's own <ViewTransition> (a shared element that morphs between two places, a boundary that cross-fades what changes inside it), and helpers for the browser's API (run an update as a transition, name an element, a link that navigates inside a transition).
+
+Use it: Moving between pages or between two states of a view, where an element in the old view should become one in the new. Use the React wrappers (SharedElement, TransitionBoundary) when the change is a React transition: a state update inside startTransition, a Suspense boundary revealing, a navigation by a router that uses transitions (Next.js). React then starts the browser's transition itself. Use the browser helpers (startViewTransition, ViewTransitionName, TransitionLink) when nothing in the tree uses React's component: a synchronous update, a router that does not use transitions, an element that stays mounted while the view around it changes. Do not mix the two for one update: React's documentation says not to call document.startViewTransition yourself around an update it is already animating. Both degrade to an instant change where the API is missing, and the theme switches them off under reduced motion. For a shared element that must be interrupted mid-way use layout-transition; for a simple enter on route change use page-transition.
+
+```tsx
+// React's way: the same name in two places; the update runs in a transition.
+const [open, setOpen] = useState(false);
+{open ? (
+  <SharedElement name="atlas-cover"><img src="/atlas.jpg" alt="Atlas" className="w-full" /></SharedElement>
+) : (
+  <button onClick={() => startTransition(() => setOpen(true))}>
+    <SharedElement name="atlas-cover"><img src="/atlas.jpg" alt="Atlas" className="size-24" /></SharedElement>
+  </button>
+)}
+
+// The browser's way. A link that navigates inside a view transition; in Next.js pass router.push:
+<TransitionLink href="/work/atlas" navigate={router.push}>Atlas</TransitionLink>
+// The same name on the list page and on the detail page: the image morphs from one to the other.
+<ViewTransitionName name="work-atlas-cover" asChild>
+  <img src="/atlas.jpg" alt="Atlas" />
+</ViewTransitionName>
+// A state change in place. flushSync (from react-dom) makes React apply it before the browser's snapshot.
+<Button onClick={() => startViewTransition(() => flushSync(() => setLayout("grid")))}>Grid</Button>
+```
+
+### word-rotate
+
+One word in a sentence that changes to the next of a list in place, rising and fading, once through the list (or round and round with `loop`, pausing while hovered or focused); screen readers hear the whole list once, and under reduced motion the last word simply stands.
+
+Use it: A headline that names several things one after another: "Charts for teams / schools / newsrooms". Keep the words about the same length. For a whole heading appearing use text-reveal; for a number counting up use number-ticker.
+
+```tsx
+<h1>Maps for <WordRotate words={["teams", "schools", "newsrooms"]} /></h1>
+```
+
+## 3D
+
+### floating-shapes
+
+A few simple solids (icosahedron, torus, box, octahedron) floating and turning slowly, flat-shaded or wireframe, coloured from theme variables.
+
+Use it: An abstract, geometric accent for a hero or a feature section. Use it inside scene. For a single soft object use orb; to show a real object use model-stage.
+
+```tsx
+<Scene aspect={16 / 9}>
+  <FloatingShapes />
+</Scene>
+
+<Scene aspect={2}>
+  <FloatingShapes
+    shapes={[
+      { kind: "torus", position: [-1.5, 0, 0], color: "--highlight" },
+      { kind: "box", position: [1.5, 0.4, -1], size: 0.8, color: "--foreground", wireframe: true },
+    ]}
+  />
+</Scene>
+```
+
+### globe
+
+A dotted globe that turns slowly and can be dragged to spin, with optional highlighted markers by latitude and longitude.
+
+Use it: Showing reach or places at a glance: offices, regions, where requests come from. Use it inside scene. For exact values per place use a table or bar-chart; the globe is not a chart.
+
+```tsx
+<Scene aspect={1} className="max-w-lg" label="A globe with markers on Amsterdam, Kochi and San Francisco">
+  <Globe
+    markers={[
+      { lat: 52.37, lon: 4.9 },
+      { lat: 9.93, lon: 76.27 },
+      { lat: 37.77, lon: -122.42 },
+    ]}
+  />
+</Scene>
+```
+
+### model-annotations
+
+Labels pinned to points on a 3D model that follow them as the model turns, each a button that opens its note, hidden while its point is behind the camera or out of view; the same notes are always given as a list, so nobody has to find them by turning.
+
+Use it: Pointing out parts of a 3D object: the parts of a machine, features of a building, finds on a scan. Put the tracker inside the scene and the labels over it, in the same positioned box. For a flat picture use hotspots; for a model with no notes use model-viewer.
+
+```tsx
+const store = useAnnotationStore();
+<div className="relative">
+  <Scene label="A vase" aspect={1}>
+    <ModelStage><Vase /></ModelStage>
+    <ModelAnnotationTracker store={store} points={[{ id: "handle", position: [0.6, 0.4, 0] }]} />
+  </Scene>
+  <ModelAnnotations store={store} annotations={[{ id: "handle", label: "Handle", note: "Added later, in a darker clay." }]} />
+</div>
+```
+
+### model-stage
+
+A turntable for any mesh or group: centres and fits it, turns it slowly, and lets the pointer orbit it within limits.
+
+Use it: Showing one object: a product, a loaded model, a shape of your own. Use it inside scene. For decoration without a subject use orb or floating-shapes.
+
+```tsx
+<Scene aspect={4 / 3} label="A turning torus knot">
+  <ModelStage>
+    <mesh>
+      <torusKnotGeometry args={[1, 0.32, 128, 16]} />
+      <meshStandardMaterial flatShading />
+    </mesh>
+  </ModelStage>
+</Scene>
+```
+
+### model-viewer
+
+Shows one 3D model that a person can turn, zoom and reset: a glTF or GLB file, or Gaussian splats (.spz, .ply, .splat, .ksplat, .sog), with a poster and progress while it loads and a still fallback where 3D cannot run.
+
+Use it: A file to look at from every side: an object, a product, a scanned place. It is a whole viewer, not a part of scene: for your own meshes inside a react-three-fiber canvas use scene with model-stage. Nothing heavy is in this file: three.js is fetched when the viewer comes near the screen, its glTF loader only for glTF, and Spark (`@sparkjsdev/spark`, installed with this item) only when the file is splats. glTF that carries splats in an extension is not read (Spark has no glTF loader); Draco, Meshopt and KTX2 compression need their decoders set in `configureLoader`. Plain wheel and vertical swipes scroll the page: zoom is pinch, Ctrl with the wheel, the keys or the buttons. To compare two models, give two viewers the same `view` and `bounds` inside compare-slider, with `children={null}` and buttons of your own that change the shared view.
+
+```tsx
+<ModelViewer src="/models/vase.glb" alt="A clay vase with a painted belt" poster="/models/vase.jpg" />
+
+// Splats, turning by itself (never under reduced motion), with a hand-off to AR on phones
+<ModelViewer
+  src="/models/courtyard.spz"
+  alt="The courtyard, scanned in 2026"
+  autoRotate
+  rotation={[180, 0, 0]}
+  ar={{ usdz: "/models/courtyard.usdz", glb: "https://example.com/models/courtyard.glb" }}
+/>
+
+// Two viewers, one camera
+const [view, setView] = useState<ModelView>({ azimuth: 0, polar: 15, zoom: 1 });
+const frame = { center: [0, 4, 0], radius: 9 } as const; // one sphere for both, so they keep their sizes and line up
+<ModelViewer src="/models/then.glb" alt="As built" view={view} onViewChange={setView} bounds={frame} />
+<ModelViewer src="/models/now.glb" alt="Today" view={view} onViewChange={setView} bounds={frame} />
+```
+
+### orb
+
+A softly morphing sphere in the highlight colour, lit at its rim so it reads on light and dark grounds, leaning gently toward the pointer.
+
+Use it: A calm focal object for a hero or an empty state. Use it inside scene. For many small elements use particle-field; for a product or object of your own use model-stage.
+
+```tsx
+<Scene aspect={1} className="max-w-md">
+  <Orb />
+</Scene>
+
+<Scene aspect={16 / 9}>
+  <Orb color="--chart-2" speed={0.6} distortion={0.5} detail={32} />
+</Scene>
+```
+
+### particle-field
+
+A field of small round points drifting slowly, with depth that shifts as the pointer moves.
+
+Use it: A quiet moving ground behind a hero or a section. Use it inside scene and keep text on top readable. For one focal object use orb; for data use the viz components, never particles.
+
+```tsx
+<Scene className="absolute inset-0">
+  <ParticleField />
+</Scene>
+
+<Scene aspect={2}>
+  <ParticleField count={400} color="--foreground" size={0.03} spread={10} />
+</Scene>
+```
+
+### point-cloud
+
+Data as points in 3D: three numbers place each point inside a framed cube, a fourth field gives its group colour from the chart series; it goes inside scene (and model-stage to turn it), with PointCloudTable as its text alternative.
+
+Use it: Three measures that belong together and are best turned in space: a scan, positions in a volume, an embedding. It is harder to read exactly than a 2D chart, so pass a scatter-chart as the scene's fallback and keep the table. For two measures use scatter-chart; for thousands of points in 2D use density-chart.
+
+```tsx
+<Scene label="Samples by depth, width and height" aspect={4 / 3} fallback={<ScatterChart label="Samples" data={rows} x="width" y="height" />}>
+  <ModelStage><PointCloud data={rows} x="width" y="height" z="depth" group="kind" /></ModelStage>
+</Scene>
+<PointCloudTable caption="Samples" data={rows} x="width" y="height" z="depth" group="kind" />
+```
+
+### scene
+
+The wrapper every 3D component is used inside: a transparent WebGL canvas that mounts late, pauses off screen and falls back to a static block.
+
+Use it: Around orb, particle-field, floating-shapes, globe, model-stage or your own react-three-fiber content. Give it a size through the parent or `aspect`. For a decorative background that needs no 3D, use a plain token-coloured block.
+
+```tsx
+<Scene aspect={16 / 9} label="A slowly morphing sphere">
+  <Orb />
+</Scene>
+
+<div className="h-80">
+  <Scene fallback={<img src="/globe.png" alt="" className="size-full object-contain" />}>
+    <Globe markers={[{ lat: 52.37, lon: 4.9 }]} />
+  </Scene>
+</div>
+```
+
+## Visualisation
+
+### area-chart
+
+A line chart with the space under each line filled flat at low opacity, optionally stacked so the series add up to a total.
+
+Use it: One series over time whose volume matters, or a few series that add up to a whole (`stacked`). To compare series that cross each other use line-chart: overlapping fills hide one another.
+
+```tsx
+<AreaChart
+  label="Storage used per month, by kind"
+  data={[
+    { month: new Date("2026-01-01"), images: 12, video: 30 },
+    { month: new Date("2026-02-01"), images: 18, video: 42 },
+    { month: new Date("2026-03-01"), images: 22, video: 61 },
+  ]}
+  x="month"
+  series={[
+    { key: "images", label: "Images" },
+    { key: "video", label: "Video" },
+  ]}
+  stacked
+/>
+```
+
+### bar-chart
+
+A bar chart, vertical or horizontal, grouped or stacked, always measured from zero, with a tooltip on hover and arrow-key reading.
+
+Use it: Comparing amounts across categories. Use `orientation="horizontal"` for long names or a ranking, `stacked` when the series add up to a total, `normalize` to compare each category's split as shares of 100 %. For change over many points in time use line-chart; for a single number use a stat, not one bar.
+
+```tsx
+<BarChart
+  label="Orders by channel per quarter"
+  data={[
+    { quarter: "Q1", web: 320, app: 210 },
+    { quarter: "Q2", web: 410, app: 290 },
+    { quarter: "Q3", web: 380, app: 350 },
+  ]}
+  x="quarter"
+  series={[
+    { key: "web", label: "Web" },
+    { key: "app", label: "App" },
+  ]}
+  showValues
+/>
+```
+
+### box-plot
+
+The spread of a measure in each of several groups side by side: a box from the first to the third quartile, the median across it, whiskers to the furthest values within 1.5 boxes, and the values beyond them as points; or, as a violin, the shape of each spread.
+
+Use it: Comparing distributions across groups: which is higher, which is wider, which has outliers. For one group's full shape use histogram; for a few exact numbers per group use bar-chart or dot-plot.
+
+```tsx
+<BoxPlot
+  label="Response time by region"
+  data={[
+    { region: "North", ms: 120 }, { region: "North", ms: 140 }, { region: "North", ms: 135 }, { region: "North", ms: 310 },
+    { region: "South", ms: 90 }, { region: "South", ms: 110 }, { region: "South", ms: 105 }, { region: "South", ms: 98 },
+  ]}
+  group="region"
+  value="ms"
+  valueLabel="Milliseconds"
+/>
+```
+
+### bullet-chart
+
+One measure against its target and its bands (poor, fair, good) in a single slim row: the value as a bar, the target as a tick, the bands as steps of grey behind them. Several rows stack, each on its own scale.
+
+Use it: Showing how a few measures stand against their goals in little space: a dashboard of targets, a scorecard. For one value against a limit with nothing else use radial-progress or progress; to compare many values with each other use bar-chart.
+
+```tsx
+<BulletChart
+  label="Quarter targets"
+  items={[
+    { label: "Revenue", value: 270, target: 250, ranges: [150, 225, 300] },
+    { label: "New customers", value: 1400, target: 1600, ranges: [1000, 1500, 2000] },
+  ]}
+/>
+```
+
+### calendar-heatmap
+
+A value per day laid out as a calendar, a column for each week and a row for each weekday, coloured on one hue from faint to strong, with month and weekday names and arrow keys that move by day and by week.
+
+Use it: Showing a daily measure over months: activity, sales per day, rainfall, where the pattern by weekday and season matters. For a few weeks with exact values use bar-chart; for a trend use line-chart; to pick a day use calendar.
+
+```tsx
+<CalendarHeatmap
+  label="Workouts per day"
+  data={[{ day: "2026-01-05", count: 1 }, { day: "2026-01-06", count: 2 }, { day: "2026-01-09", count: 1 }]}
+  day="day"
+  value="count"
+  from="2026-01-01"
+  to="2026-03-31"
+/>
+```
+
+### candlestick-chart
+
+Opening, highest, lowest and closing values per period (a price, a reading): a thin line from low to high, a body from open to close, filled when it closed lower and hollow when it closed higher, so the direction is never colour alone.
+
+Use it: Showing the range and the direction of a value within each period: prices by day, temperatures by day with their extremes. For the close alone use line-chart; for spread across many observations use box-plot.
+
+```tsx
+<CandlestickChart
+  label="Price by day"
+  data={[
+    { day: new Date("2026-03-02"), open: 10, high: 12, low: 9.5, close: 11.4 },
+    { day: new Date("2026-03-03"), open: 11.4, high: 11.8, low: 10.1, close: 10.3 },
+    { day: new Date("2026-03-04"), open: 10.3, high: 11, low: 10, close: 10.9 },
+  ]}
+  x="day"
+/>
+```
+
+### chart-brush
+
+A small overview of a whole series with a window over it whose two handles are dragged or moved by arrow keys to choose the stretch another chart shows: the range is two row indexes, so it fits any chart.
+
+Use it: Letting people zoom a long time series to a part of it: a year of daily values shown a month at a time. Give the chart above only the rows between the two indexes. For a fixed set of periods use segmented-control or tabs; for choosing dates use date-picker.
+
+```tsx
+const [range, setRange] = useState<[number, number]>([0, 29]);
+<LineChart label="Visits" data={days.slice(range[0], range[1] + 1)} x="day" series={[{ key: "visits", label: "Visits" }]} />
+<ChartBrush data={days} x="day" y="visits" value={range} onValueChange={setRange} labels={{ start: "From", end: "To" }} />
+```
+
+### chart
+
+The shared parts every chart is built from: a container that measures itself and carries the text alternative, an SVG root, a tooltip, a legend, series styles, and axis and format helpers.
+
+Use it: Building a chart of your own that should match the others. For the common forms use line-chart, area-chart, bar-chart, donut-chart, sparkline, heatmap or radial-progress directly.
+
+```tsx
+<ChartContainer aspect={2} table={{ caption: "Signups", columns: ["Day", "Signups"], rows: [["Mon", 4], ["Tue", 9]] }}>
+  {({ width, height }) => (
+    <ChartSvg label="Signups by day" width={width} height={height}>
+      <rect x={0} y={height - 40} width={width / 3} height={40} className={chartSeries(0).fill} />
+      <rect x={width / 2} y={height - 90} width={width / 3} height={90} className={chartSeries(0).fill} />
+    </ChartSvg>
+  )}
+</ChartContainer>
+<ChartLegend items={[{ label: "Signups", index: 0 }]} mark="rect" />
+```
+
+### chord-diagram
+
+Flows between the members of one group, both ways, around a circle: each member an arc sized by all it sends, each ribbon joining two members with ends as wide as what goes each way, lit with its member on hover or focus.
+
+Use it: Showing exchanges within a set where both directions matter: moves between regions, trade between countries, messages between teams. Keep it to about a dozen members. For flows in one direction through stages use sankey-chart; for links without amounts use network-graph.
+
+```tsx
+<ChordDiagram
+  label="Moves between neighbourhoods"
+  names={["North", "South", "East"]}
+  matrix={[
+    [0, 120, 40],
+    [80, 0, 60],
+    [30, 90, 0],
+  ]}
+/>
+```
+
+### choropleth
+
+A geo-map layer that colours each region by a number, on one hue from faint to strong, on two hues either side of a midpoint, or in classes with stated edges; with a legend that says each step's range in words and a table of every region's value.
+
+Use it: Showing a rate or a share that varies by region: turnout by district, rainfall by county. Use rates, not raw counts (large regions look important whatever their count); for counts use geo-markers bubbles. Goes inside geo-map.
+
+```tsx
+const scale = choroplethScale(regions.features.map((f) => f.properties.rate), { thresholds: [10, 20, 30] });
+<GeoMap label="Rate by region" fit={regions}>
+  <Choropleth label="Rate by region" data={regions} value={(f) => f.properties?.rate} name={(f) => f.properties?.name} scale={scale} />
+</GeoMap>
+<ChoroplethLegend title="Rate (%)" scale={scale} />
+```
+
+### circle-pack
+
+A hierarchy as circles inside circles: each group an outline holding its parts, each part a circle whose area is its size, with zooming into a group by click or Enter and back out by the trail or Backspace.
+
+Use it: Showing groups and their members when the grouping matters more than precise sizes: topics and their articles, teams and their projects. To compare sizes closely use treemap or bar-chart; for levels as rings use sunburst.
+
+```tsx
+<CirclePack
+  label="Articles by topic"
+  data={{
+    name: "All articles",
+    children: [
+      { name: "Science", children: [{ name: "Space", value: 40 }, { name: "Biology", value: 25 }] },
+      { name: "Arts", children: [{ name: "Film", value: 30 }, { name: "Music", value: 18 }] },
+    ],
+  }}
+/>
+```
+
+### density-chart
+
+Where many points crowd together, drawn as filled contour bands of one hue from faint to strong (like the lines of a height map), with the points optionally on top and each point reachable by arrow keys.
+
+Use it: Two measures over hundreds or thousands of points, where a scatter-chart would be a blot: where the bulk lies, whether there are two clusters. For under a few hundred points use scatter-chart; for one measure's spread use histogram.
+
+```tsx
+<DensityChart
+  label="Trip length against fare"
+  data={[{ km: 2, fare: 8 }, { km: 3, fare: 10 }, { km: 2.5, fare: 9 }, { km: 12, fare: 31 }, { km: 11, fare: 29 }]}
+  x="km"
+  y="fare"
+  xLabel="Distance (km)"
+  yLabel="Fare"
+  showPoints
+/>
+```
+
+### donut-chart
+
+A ring showing how one whole splits into at most five parts, with a label in the centre and each part's value and share in the legend.
+
+Use it: Parts of a whole at a glance, when there are few parts and they differ clearly. To compare parts that are close in size, or more than five, use bar-chart with `orientation="horizontal"`; for one ratio against a limit use radial-progress.
+
+```tsx
+<DonutChart
+  label="Traffic by source"
+  data={[
+    { source: "Search", visits: 5200 },
+    { source: "Direct", visits: 3100 },
+    { source: "Referral", visits: 1400 },
+  ]}
+  name="source"
+  value="visits"
+  centerLabel="Visits"
+/>
+```
+
+### dot-plot
+
+Values as dots along a shared axis, one row per category: plain dots for one or more series, a lollipop (a stick to the dot), a dumbbell (two values joined, for a before and after), or a beeswarm (every single value as its own dot, packed so none overlap).
+
+Use it: Comparing values across categories with less ink than bars, especially when zero is not meaningful (dot, dumbbell), showing a change between two moments per category (dumbbell), or showing every observation in a few groups (beeswarm). For totals from zero use bar-chart; for a summary of spread use box-plot.
+
+```tsx
+<DotPlot
+  label="Satisfaction before and after"
+  data={[
+    { team: "Support", before: 62, after: 78 },
+    { team: "Sales", before: 70, after: 74 },
+    { team: "Product", before: 55, after: 71 },
+  ]}
+  y="team"
+  series={[{ key: "before", label: "Before" }, { key: "after", label: "After" }]}
+  variant="dumbbell"
+/>
+```
+
+### fan-chart
+
+A forecast drawn honestly: what was observed as a solid line, then the median forecast with nested bands for its intervals (90 %, 50 % …) that widen as the forecast reaches further, with arrow-key reading of every point.
+
+Use it: Showing a prediction or an estimate with its uncertainty: a forecast, a model's range, a confidence band around a trend. For a series with no uncertainty use line-chart; for the spread of measured values use box-plot.
+
+```tsx
+<FanChart
+  label="Visitors, observed and forecast"
+  data={[
+    { week: 1, observed: 120 },
+    { week: 2, observed: 132 },
+    { week: 3, observed: 128, median: 128, low90: 128, high90: 128, low50: 128, high50: 128 },
+    { week: 4, median: 136, low90: 118, high90: 152, low50: 128, high50: 143 },
+    { week: 5, median: 141, low90: 110, high90: 170, low50: 126, high50: 155 },
+  ]}
+  x="week"
+  observed="observed"
+  median="median"
+  intervals={[
+    { low: "low90", high: "high90", label: "90% interval" },
+    { low: "low50", high: "high50", label: "50% interval" },
+  ]}
+  forecastFrom={3}
+  labels={{ observed: "Observed", median: "Forecast (median)", forecast: "Forecast" }}
+/>
+```
+
+### funnel-chart
+
+The steps of a process that people (or things) drop out of, as centred bars that narrow with the count, each with its count, its share of the first step and its share of the step before.
+
+Use it: Showing where a sequence loses the most: sign-up steps, a sales pipeline, a hiring process. For flows that split and join use sankey-chart; for amounts that are not a sequence use bar-chart horizontal.
+
+```tsx
+<FunnelChart
+  label="Sign-up steps"
+  data={[
+    { step: "Visited", people: 1200 },
+    { step: "Started", people: 640 },
+    { step: "Confirmed email", people: 410 },
+    { step: "Finished", people: 290 },
+  ]}
+  x="step"
+  value="people"
+/>
+```
+
+### gantt-chart
+
+Tasks as bars along a time axis, one row each, under optional group headings: how far each has got, which must finish before another starts (arrows), milestones as diamonds and a line for today, with Up and Down reading each task.
+
+Use it: Planning or reporting work over time: a project plan, a release schedule, a timeline of events with lengths. For events without length use timeline (a list) or a line-chart annotation; for a calendar of single days use calendar or calendar-heatmap.
+
+```tsx
+<GanttChart
+  label="Launch plan"
+  tasks={[
+    { id: "design", label: "Design", start: "2026-03-02", end: "2026-03-13", group: "Product", progress: 1 },
+    { id: "build", label: "Build", start: "2026-03-09", end: "2026-04-03", group: "Product", progress: 0.4, dependsOn: ["design"] },
+    { id: "launch", label: "Launch", start: "2026-04-06", end: "2026-04-06", group: "Marketing", milestone: true, dependsOn: ["build"] },
+  ]}
+  today="2026-03-20"
+/>
+```
+
+### geo-hexbin
+
+A geo-map layer that gathers many points into hexagons or squares of equal size on screen, each coloured on one hue by how many points (or how much weight) fall in it, re-gathered as the map zooms; each cell read by arrow keys and listed in a table.
+
+Use it: Thousands of points where single marks would pile up: sightings, incidents, trips, addresses. For a few dozen named places use geo-markers; for values that belong to regions use choropleth. Goes inside geo-map.
+
+```tsx
+<GeoMap label="Sightings" fit={area}>
+  <GeoFeatures data={area} />
+  <GeoHexbin label="Sightings" points={sightings} radius={14} valueLabel="Sightings" />
+</GeoMap>
+```
+
+### geo-map
+
+A map drawn from GeoJSON the project passes (no tiles, no hosted data), in any d3-geo projection fitted to its box, zoomed and panned by dragging, pinching, Ctrl and the wheel, a double click, buttons or keys, with parts for a graticule, plain shapes, a scale bar, and layers that are read item by item by arrow keys.
+
+Use it: Showing places, regions or routes from data the project holds: a choropleth, sites on a map, flows between cities. Add layers inside it: choropleth, geo-markers, geo-routes, geo-hexbin, geo-tiles. Inside layout/map-frame it loads only when asked. For a street map with search and directions, bring a map engine and put it in map-frame; for a spinning globe as decoration use three/globe.
+
+```tsx
+<GeoMap label="Regions of the study area" fit={regions} projection="equal-earth">
+  <GeoGraticule />
+  <GeoFeatures data={regions} />
+  <GeoMarkers label="Sites" points={[{ id: "a", name: "Site A", lon: 10.7, lat: 59.9 }]} />
+  <GeoScaleBar />
+</GeoMap>
+```
+
+### geo-markers
+
+A geo-map layer of places: points in their group's colour and shape with optional names, or bubbles whose area is a number; each read by arrow keys and listed in a table.
+
+Use it: Marking sites, cities or events on a map, or comparing counts by place (bubbles: area, never radius, carries the number). For values that belong to whole regions use choropleth; for thousands of points use geo-hexbin. Goes inside geo-map.
+
+```tsx
+<GeoMap label="Our stores" fit={country}>
+  <GeoFeatures data={country} />
+  <GeoMarkers
+    label="Stores"
+    points={[
+      { id: "a", name: "Harbour", lon: 5.32, lat: 60.39, value: 120 },
+      { id: "b", name: "Station", lon: 10.75, lat: 59.91, value: 340 },
+    ]}
+    variant="bubble"
+    valueLabel="Visits"
+  />
+</GeoMap>
+```
+
+### geo-routes
+
+A geo-map layer of journeys and flows between places: great-circle routes (the shortest way over the globe) or arcs drawn over the map, thicker for larger amounts, with an arrow for the direction; each read by arrow keys and listed in a table.
+
+Use it: Showing movement between places: flights, deliveries, migration, trade. Keep to a few dozen routes, or aggregate them first. For flows without geography use sankey-chart or chord-diagram. Goes inside geo-map.
+
+```tsx
+<GeoMap label="Flights from the hub" projection="natural-earth">
+  <GeoGraticule />
+  <GeoRoutes
+    label="Flights"
+    routes={[
+      { id: "1", name: "Hub to Port", from: [10.7, 59.9], to: [-74, 40.7], value: 12 },
+      { id: "2", name: "Hub to Cape", from: [10.7, 59.9], to: [18.4, -33.9], value: 4 },
+    ]}
+    valueLabel="Flights a week"
+  />
+</GeoMap>
+```
+
+### geo-tiles
+
+A geo-map layer of raster map tiles from an address template the project gives ("…/{z}/{x}/{y}.png"), placed under the other layers and following the zoom, with the attribution the tile provider asks for. It has no default address: nothing is fetched unless the project names a server.
+
+Use it: A geo-map needs a picture of streets or terrain under the data and the project has a tile server it may use (its own, or a provider whose terms it accepts). Use projection="mercator" (tiles are drawn in Web Mercator). Tiles come from a third party, so put the map in layout/map-frame with a MapFrameNotice and nothing is requested before the person asks. Without tiles, draw shapes with GeoFeatures.
+
+```tsx
+<GeoMap label="Delivery area" fit={area} projection="mercator">
+  <GeoTiles url="https://tiles.example.org/{z}/{x}/{y}.png" attribution="© Example contributors" />
+  <GeoFeatures data={area} variant="line" />
+</GeoMap>
+```
+
+### heatmap
+
+A matrix of cells (day by hour, for example) coloured on one-hue scale from faint to the highlight colour, with a tooltip, arrow-key reading and a scale legend.
+
+Use it: Spotting patterns across two categories at once: when it is busy, which pairs stand out. To compare exact amounts use bar-chart; for one row of values over time use line-chart.
+
+```tsx
+<Heatmap
+  label="Sessions by day and hour"
+  data={[
+    { day: "Mon", hour: "09", sessions: 12 },
+    { day: "Mon", hour: "10", sessions: 30 },
+    { day: "Tue", hour: "09", sessions: 8 },
+    { day: "Tue", hour: "10", sessions: 21 },
+  ]}
+  x="hour"
+  y="day"
+  value="sessions"
+/>
+```
+
+### histogram
+
+How the values of one measure are spread: the range cut into equal bins, each bar as tall as the number of values that fall in it, with arrow-key reading of each bin.
+
+Use it: Seeing the shape of a distribution: where most values are, how wide, whether there are two humps or a long tail. To compare the spread of several groups use box-plot; to compare totals across categories use bar-chart.
+
+```tsx
+<Histogram
+  label="Delivery times"
+  data={[{ minutes: 22 }, { minutes: 31 }, { minutes: 28 }, { minutes: 45 }, { minutes: 26 }, { minutes: 33 }]}
+  value="minutes"
+  valueLabel="Minutes"
+  bins={8}
+/>
+```
+
+### line-chart
+
+A line chart of one or more series over a numeric or time x, with a crosshair tooltip, arrow-key reading and labels at the line ends.
+
+Use it: Change over time or along a number, for up to about five series on one shared scale. For a single series whose volume matters use area-chart; for separate categories use bar-chart; never plot two different units against two y axes, use two charts.
+
+```tsx
+<LineChart
+  label="Requests and errors per day"
+  data={[
+    { day: new Date("2026-03-01"), requests: 120, errors: 4 },
+    { day: new Date("2026-03-02"), requests: 180, errors: 9 },
+    { day: new Date("2026-03-03"), requests: 150, errors: 3 },
+  ]}
+  x="day"
+  series={[
+    { key: "requests", label: "Requests" },
+    { key: "errors", label: "Errors" },
+  ]}
+/>
+```
+
+### network-graph
+
+Things and the links between them, placed by a force layout that is run to rest before it is drawn (so it is the same every time and never moves on its own), with each node's links lit on hover or focus and every node reachable by arrow keys.
+
+Use it: Showing who or what is connected to what: clusters, bridges between groups, the most linked items. Keep it to a few hundred nodes. For amounts flowing in one direction use sankey-chart; for a hierarchy use treemap or tree-view; for a process the person edits use flow-diagram.
+
+```tsx
+<NetworkGraph
+  label="Libraries and what they use"
+  nodes={[{ id: "app", group: "Apps" }, { id: "ui", group: "Libraries" }, { id: "charts", group: "Libraries" }, { id: "maths", group: "Libraries" }]}
+  links={[{ source: "app", target: "ui" }, { source: "app", target: "charts" }, { source: "charts", target: "maths" }]}
+/>
+```
+
+### parallel-coordinates
+
+Many measures of many things at once: one upright axis per measure, each thing a line that crosses every axis at its value, so trade-offs and clusters show as patterns of crossing or parallel lines; each line lit and read by arrow keys.
+
+Use it: Comparing things across four to ten measures with different units: cars by price, power and weight; plans by cost and limits. For two measures use scatter-chart; for a few things on one scale use radar-chart; for exact values use table or data-grid.
+
+```tsx
+<ParallelCoordinates
+  label="Laptops compared"
+  data={[
+    { name: "Alder", price: 900, weight: 1.3, battery: 12, kind: "Light" },
+    { name: "Birch", price: 1400, weight: 2.1, battery: 8, kind: "Power" },
+    { name: "Cedar", price: 700, weight: 1.6, battery: 10, kind: "Light" },
+  ]}
+  dimensions={[{ key: "price", label: "Price" }, { key: "weight", label: "Weight (kg)" }, { key: "battery", label: "Battery (h)" }]}
+  name="name"
+  group="kind"
+/>
+```
+
+### radar-chart
+
+Several measures on spokes around a centre, one closed shape per series, so profiles can be compared at a glance: which is stronger where, with arrow keys reading each spoke.
+
+Use it: Comparing two or three profiles across five to ten measures on the same scale: skills, product ratings, nutrition against a target. For exact comparison, or measures on different scales, use bar-chart or small-multiples; with more than three series the shapes tangle.
+
+```tsx
+<RadarChart
+  label="Two plans compared"
+  data={[
+    { measure: "Speed", basic: 3, plus: 4 },
+    { measure: "Storage", basic: 2, plus: 5 },
+    { measure: "Support", basic: 3, plus: 4 },
+    { measure: "Price", basic: 5, plus: 3 },
+    { measure: "Security", basic: 4, plus: 4 },
+  ]}
+  axis="measure"
+  series={[{ key: "basic", label: "Basic" }, { key: "plus", label: "Plus" }]}
+  max={5}
+/>
+```
+
+### radial-progress
+
+A ring gauge for one value against a limit, with the value and a label in the centre.
+
+Use it: One ratio: a quota used, a score, a goal reached. Size it with a width class (`w-32` by default). For several ratios side by side use a list of bars (bar-chart horizontal), not a ring each; for parts of a whole use donut-chart.
+
+```tsx
+<RadialProgress value={72} label="Storage used" />
+<RadialProgress value={3} max={5} label="Steps done" formatValue={(value) => `${value} of 5`} className="w-40" />
+```
+
+### sankey-chart
+
+Flows between stages as bands whose widths are the amounts: where a total comes from, where it goes and what is lost on the way, with every node and band reachable by arrow keys.
+
+Use it: Showing how amounts move through steps or between categories: a budget from sources to uses, visitors through a sign-up, energy from fuel to use. For a single funnel of shrinking steps use funnel-chart; for links without amounts use network-graph; for two-way flows between the same groups use chord-diagram.
+
+```tsx
+<SankeyChart
+  label="Where the money goes"
+  nodes={[{ id: "income", label: "Income" }, { id: "rent", label: "Rent" }, { id: "food", label: "Food" }, { id: "saved", label: "Saved" }]}
+  links={[
+    { source: "income", target: "rent", value: 1200 },
+    { source: "income", target: "food", value: 500 },
+    { source: "income", target: "saved", value: 300 },
+  ]}
+/>
+```
+
+### scatter-chart
+
+Points placed by two numbers, optionally sized by a third (a bubble chart) and grouped by a category, with the nearest point read under the pointer and every point reachable by arrow keys.
+
+Use it: Showing how two measures relate across many things: does one rise with the other, which stand apart. Give `size` for a third measure as bubble area. For change over time use line-chart; for one measure across categories use bar-chart or dot-plot; for thousands of overlapping points use density-chart.
+
+```tsx
+<ScatterChart
+  label="Price against rating"
+  data={[
+    { name: "Alder", price: 12, rating: 4.1, sold: 320, kind: "Tea" },
+    { name: "Birch", price: 18, rating: 4.6, sold: 120, kind: "Tea" },
+    { name: "Cedar", price: 9, rating: 3.8, sold: 540, kind: "Coffee" },
+  ]}
+  x="price"
+  y="rating"
+  size="sold"
+  group="kind"
+  name="name"
+  xLabel="Price"
+  yLabel="Rating"
+/>
+```
+
+### slope-chart
+
+Each thing's value at two moments joined by a line, so what rose, what fell and how the ranking changed read at once: names and values at both ends, rises solid and falls dashed so direction never rests on colour.
+
+Use it: Comparing many things between exactly two moments or conditions: this year and last, before and after a change. For many moments use line-chart or small-multiples; for one thing's change use a stat with its delta; for a few categories use dot-plot dumbbell.
+
+```tsx
+<SlopeChart
+  label="Share of trips by mode"
+  data={[
+    { mode: "Car", y2016: 52, y2026: 41 },
+    { mode: "Bike", y2016: 9, y2026: 18 },
+    { mode: "Transit", y2016: 24, y2026: 27 },
+  ]}
+  name="mode"
+  from="y2016"
+  to="y2026"
+  fromLabel="2016"
+  toLabel="2026"
+/>
+```
+
+### small-multiples
+
+The same small chart repeated for each group (a region, a product) in a grid that fits its width, every panel on one shared scale so they can be compared at a glance, each read by arrow keys.
+
+Use it: Comparing the shape of one measure across many groups, where one chart with many lines would tangle: more than five series, or groups of very different sizes. For up to five series on one chart use line-chart; for one value per group use bar-chart.
+
+```tsx
+<SmallMultiples
+  label="Monthly visits by region"
+  data={[
+    { region: "North", month: 1, visits: 40 }, { region: "North", month: 2, visits: 52 }, { region: "North", month: 3, visits: 61 },
+    { region: "South", month: 1, visits: 30 }, { region: "South", month: 2, visits: 28 }, { region: "South", month: 3, visits: 35 },
+  ]}
+  facet="region"
+  x="month"
+  y="visits"
+  kind="area"
+/>
+```
+
+### sparkline
+
+A tiny line, area or bar chart with no axes, for a stat tile or a table cell, described in words for assistive technology.
+
+Use it: The shape of a trend beside a number that carries the value. Size it with classes (`h-8 w-24` by default). When the reader needs to read values off it, use line-chart or bar-chart.
+
+```tsx
+<Sparkline data={[4, 6, 5, 9, 12, 10, 14]} label="Signups, last 7 days" />
+<Sparkline data={[3, 8, 2, 7, 5]} type="bar" className="h-6 w-16" />
+```
+
+### stream-chart
+
+Several series stacked as flowing layers around a centre line instead of a baseline (a streamgraph), so the rise and fall of each layer and of the whole read as a shape over time; arrow keys read every moment.
+
+Use it: Showing how the mix of up to five categories shifts over a long time, where the overall shape matters more than exact values: listening by genre, topics over years. For exact totals use area-chart stacked (with a baseline); for exact values per series use line-chart.
+
+```tsx
+<StreamChart
+  label="Plays by genre"
+  data={[
+    { year: 2020, jazz: 20, folk: 30, rock: 50 },
+    { year: 2021, jazz: 28, folk: 34, rock: 44 },
+    { year: 2022, jazz: 40, folk: 30, rock: 38 },
+  ]}
+  x="year"
+  series={[{ key: "jazz", label: "Jazz" }, { key: "folk", label: "Folk" }, { key: "rock", label: "Rock" }]}
+/>
+```
+
+### sunburst
+
+A hierarchy as rings around a centre: each ring a level, each arc a part sized by its share of its parent, with zooming into any arc by click or Enter and back out by the centre, the trail or Backspace.
+
+Use it: Showing how a total divides level by level when the depth matters as much as the sizes: a path through categories, a file system, a budget in three levels. For sizes that must be compared closely use treemap (areas in rectangles are easier to judge than arcs); for one level use donut-chart.
+
+```tsx
+<Sunburst
+  label="Visits by source"
+  data={{
+    name: "All visits",
+    children: [
+      { name: "Search", children: [{ name: "Organic", value: 420 }, { name: "Paid", value: 160 }] },
+      { name: "Social", children: [{ name: "Video", value: 120 }, { name: "Posts", value: 80 }] },
+      { name: "Direct", value: 300 },
+    ],
+  }}
+/>
+```
+
+### treemap
+
+A whole split into nested rectangles whose areas are the parts' sizes: groups in their own colours, the parts inside them labelled where they fit, with zooming into a group by click or Enter and back out by the trail or Backspace.
+
+Use it: Showing how a large total divides across a hierarchy (a budget by department and team, storage by folder) when there are too many parts for a donut. For a few parts use donut-chart; to see the levels as rings use sunburst; to compare exact sizes use bar-chart.
+
+```tsx
+<Treemap
+  label="Spending by area"
+  data={{
+    name: "All spending",
+    children: [
+      { name: "Housing", children: [{ name: "Rent", value: 1200 }, { name: "Power", value: 140 }] },
+      { name: "Food", children: [{ name: "Groceries", value: 420 }, { name: "Cafés", value: 90 }] },
+      { name: "Travel", value: 260 },
+    ],
+  }}
+/>
+```
+
+### waterfall-chart
+
+How a starting amount becomes an ending one, step by step: each rise or fall a bar floating from the running total, totals standing on the baseline, signs printed on every step so rises and falls never rest on colour.
+
+Use it: Explaining a change between two totals: a budget's start to its end, revenue to profit, last year to this year by cause. For parts of one total use bar-chart stacked or treemap; for change over time use line-chart.
+
+```tsx
+<WaterfallChart
+  label="From revenue to profit"
+  data={[
+    { step: "Revenue", amount: 500, total: true },
+    { step: "Costs", amount: -220 },
+    { step: "Marketing", amount: -80 },
+    { step: "Other income", amount: 30 },
+    { step: "Profit", amount: 230, total: true },
+  ]}
+  x="step"
+  value="amount"
+  total="total"
+/>
+```

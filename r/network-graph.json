@@ -14,9 +14,9 @@
     "@types/d3-force"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/chart",
-    "@rivier-ui/cn"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/chart.json",
+    "https://ui.rivier.ai/r/cn.json"
   ],
   "files": [
     {

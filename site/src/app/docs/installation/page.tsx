@@ -40,11 +40,14 @@ export default function Page() {
 
       <h2 id="shadcn">With the shadcn command</h2>
       <p>
-        This site serves the library as a registry in the shadcn format, under the name <C>@rivier-ui</C>. Name it once in the project's <C>components.json</C>:
+        Add a component by its address. What it depends on, and the theme, come with it, and the packages it needs are installed. A project that has never used the
+        command runs <C>npx shadcn@latest init</C> first.
+      </p>
+      <Code code="npx shadcn@latest add https://ui.rivier.ai/r/button.json https://ui.rivier.ai/r/dialog.json" language="sh" />
+      <p>
+        To write <C>@rivier-ui/button</C> instead, name the registry once in the project's <C>components.json</C>:
       </p>
       <Code code={COMPONENTS_JSON} language="json" title="components.json" />
-      <p>Then add components by name. What a component depends on, and the theme, come with it, and the packages it needs are installed.</p>
-      <Code code="npx shadcn@latest add @rivier-ui/button @rivier-ui/dialog" language="sh" />
       <p>One thing that command does not do, so do it once by hand: import the theme after Tailwind in the global stylesheet.</p>
       <Code code={GLOBALS} language="css" title="src/app/globals.css" />
       <p>Checked with the shadcn command 4.23.0 on 22 November 2026.</p>

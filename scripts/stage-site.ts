@@ -7,7 +7,7 @@
 // In the library the site lives in site/ and shares the packages installed above it. A host that runs
 // "npm ci", "npm run build" and "npm run start" in one folder needs the app at the top of that folder. This
 // writes such a folder: the site's source and public files, the generated registry it reads while building
-// (registry.json, r/, llms.txt, the conventions and the changelog), and the library's package files with
+// (registry.json, r/, llms.txt, llms-full.txt, the skill, the conventions and the changelog), and the library's package files with
 // "build" and "start" scripts.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -32,7 +32,7 @@ if (!existsSync(join(site, "src", "components", "ui", "button.tsx"))) {
 mkdirSync(out, { recursive: true });
 
 for (const name of ["src", "public", "next.config.ts", "postcss.config.json", "tsconfig.json"]) cpSync(join(site, name), join(out, name), { recursive: true });
-for (const name of ["registry.json", "llms.txt", "r", "CONVENTIONS.md", "CHANGELOG.md", "LICENSE", "package-lock.json"]) cpSync(join(libraryDir, name), join(out, name), { recursive: true });
+for (const name of ["registry.json", "llms.txt", "llms-full.txt", "skills", "r", "CONVENTIONS.md", "CHANGELOG.md", "LICENSE", "package-lock.json"]) cpSync(join(libraryDir, name), join(out, name), { recursive: true });
 
 const manifest = JSON.parse(readFileSync(join(libraryDir, "package.json"), "utf8")) as { scripts?: Record<string, string>; bin?: unknown; files?: unknown };
 manifest.scripts = { build: "next build", start: "next start" };

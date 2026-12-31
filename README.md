@@ -31,9 +31,9 @@ Licensed under Apache 2.0 (`LICENSE`). Changes are dated and there are no versio
 
 ## Rivier defaults
 
-The page uses cool grey `#eef1f3`, ink `#2f3a40` and white surfaces. Very Peri `#6667ab` marks the main action and keyboard focus. The dark theme uses `#0b0b0c` and `#17171a` with `#a3a4f0` actions. The default `full` radius pairs pill controls with 16px cards and 20px panels. The site uses Instrument Sans and Geist Mono. Applications supply their own font files.
+The page uses cool grey `#eef1f3`, ink `#2f3a40` and white surfaces. Aqua marks the main action and keyboard focus. The dark theme uses `#0b0b0c` and `#17171a`. The default `full` radius pairs pill controls with 16px cards and 20px panels, and a page opens in light until a visitor chooses otherwise. The site uses Instrument Sans and Geist Mono. Applications supply their own font files.
 
-Existing saved preferences take precedence. Choose `teal` and `sm` to keep the previous accent and control shape. Run `npm run registry` after changing the source so CLI installs and the public registry agree.
+Existing saved preferences take precedence, unless they name a colour the theme no longer has. Choose `teal` and `sm` to keep the previous accent and control shape. Run `npm run registry` after changing the source so CLI installs and the public registry agree.
 
 ## Use it in a project
 
@@ -81,7 +81,7 @@ simply unstyled, with nothing to report it. `doctor prefix=tw` compares with the
 
 ## Shared page width and responsive checks
 
-The [theme source](registry/theme/rivier-ui.css) defines `--page` as `85rem`, matching the shared navigation. Use the theme variable for page containers. After changing a token, run `npm run registry`, inspect the generated [theme entry](r/theme.json) and refresh the local showcase with `npm run site:install`.
+The [theme source](registry/theme/rivier-ui.css) defines `--page` as `80rem`. Use the theme variable for page containers. After changing a token, run `npm run registry`, inspect the generated [theme entry](r/theme.json) and refresh the local showcase with `npm run site:install`.
 
 With the showcase running on port 3320, pass a local Chromium executable to the checks. For example, on macOS with Chrome installed in Applications, run
 
@@ -103,7 +103,7 @@ The focused checks cover desktop and phone layouts in both writing directions. C
 | --- | --- |
 | `data-theme` | `light`, `dark` (or the class `dark`) |
 | `data-radius` | `none`, `sm`, `md`, `lg`, `full` (controls become pills) |
-| `data-accent` | `peri`, `teal`, `blue`, `violet`, `pink`, `red`, `orange`, `amber`, `green`, `ink` |
+| `data-accent` | `aqua`, `teal`, `blue`, `violet`, `pink`, `red`, `orange`, `amber`, `green`, `ink` |
 
 Any colour and any roundness: set `--accent-hue` (0 to 360) and `--accent-chroma` (0 to about 0.25) and
 `--radius` yourself. Lightness is chosen by the theme, so text on the highlight colour keeps its contrast in
@@ -140,7 +140,8 @@ or are props with English defaults, so a product in any language can use it.
 
 ## For assistants
 
-- Start with `llms.txt`: every item with its purpose and an example, in one file.
+- Start with `llms.txt`: a short index of every item. `llms-full.txt` adds when to use each one and an example.
+- `skills/rivier-ui/SKILL.md` is the skill an assistant installs, and https://ui.rivier.ai/mcp answers the same questions as an MCP server.
 - `CONVENTIONS.md` is how a component is written and what a project's own components should follow.
 - Other tools: `registry.json` and `r/<name>.json` follow the shadcn registry format under the namespace
   `@rivier-ui`. Tested with the shadcn command 4.23.0 on 2026-11-12: with the `r/` folder served over HTTP

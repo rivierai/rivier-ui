@@ -9,11 +9,14 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ui.rivier.ai"),
-  title: "Rivier UI",
+  title: { default: "Rivier UI: React components for AI-native products", template: "%s | Rivier UI" },
   description: "A component library for AI-native development: controls, layout, motion, 3D and charts from one theme.",
+  openGraph: { siteName: "Rivier UI", type: "website", images: [{ url: "https://rivier.ai/opengraph-image", width: 1200, height: 630, alt: "Rivier" }] },
+  twitter: { card: "summary_large_image", images: ["https://rivier.ai/opengraph-image"] },
+  robots: { index: true, follow: true, googleBot: { "max-snippet": -1, "max-image-preview": "large" } },
 };
 
-const defaults: Partial<Theme> = { mode: "system", radius: "full", accent: "peri" };
+const defaults: Partial<Theme> = { mode: "light", radius: "full", accent: "aqua" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

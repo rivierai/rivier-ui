@@ -11,10 +11,10 @@
     "lucide-react"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/cn",
-    "@rivier-ui/direction",
-    "@rivier-ui/use-media"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/cn.json",
+    "https://ui.rivier.ai/r/direction.json",
+    "https://ui.rivier.ai/r/use-media.json"
   ],
   "files": [
     {

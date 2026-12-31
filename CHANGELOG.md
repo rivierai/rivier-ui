@@ -2,10 +2,6 @@
 
 There are no version numbers yet: entries are dated, newest first.
 
-## 2026-12-29
-
-- The page width now matches the shared navigation at `85rem`.
-
 ## 2026-12-24
 
 - The roles of text and the distance from an edge are the theme's own: `text-title`, `text-section`, `text-caption` and `p-card`,

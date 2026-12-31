@@ -12,9 +12,9 @@
     "radix-ui"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/button",
-    "@rivier-ui/cn"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/button.json",
+    "https://ui.rivier.ai/r/cn.json"
   ],
   "files": [
     {

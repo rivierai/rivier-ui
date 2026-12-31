@@ -45,13 +45,13 @@ export function Markdown({ source, skipTitle = true }: { source: string; skipTit
       index += 1;
       continue;
     }
-    const fence = /^```(\w*)/.exec(line);
+    const fence = /^```([\w+#-]*)/.exec(line);
     if (fence) {
       const body: string[] = [];
       index += 1;
       while (index < lines.length && !(lines[index] ?? "").startsWith("```")) body.push(lines[index++] ?? "");
       index += 1;
-      const language = fence[1] === "sh" || fence[1] === "tsx" || fence[1] === "css" || fence[1] === "html" || fence[1] === "json" ? fence[1] : "text";
+      const language = fence[1] || "text";
       out.push(<Code key={key++} code={body.join("\n")} language={language} />);
       continue;
     }

@@ -5,7 +5,7 @@ import { THEME_ACCENTS, THEME_MODES, THEME_RADII, useTheme, type ThemeAccentName
 import { cn } from "@/lib/cn";
 
 const HUES: Record<ThemeAccentName, { hue: number; chroma: number }> = {
-  peri: { hue: 281, chroma: 0.105 },
+  aqua: { hue: 216, chroma: 0.063 },
   teal: { hue: 200, chroma: 0.105 },
   blue: { hue: 262, chroma: 0.19 },
   violet: { hue: 295, chroma: 0.2 },
@@ -76,7 +76,7 @@ export function ThemePanel({ className }: { className?: string }) {
               "size-8 rounded-full border-2 transition-transform duration-instant hover:scale-110 motion-reduce:hover:scale-100",
               theme.accent === accent ? "border-foreground" : "border-transparent",
             )}
-            style={{ background: accent === "peri" ? "light-dark(#6667ab, #a3a4f0)" : accent === "ink" ? "var(--foreground)" : `oklch(var(--accent-lightness) ${HUES[accent].chroma} ${HUES[accent].hue})` }}
+            style={{ background: accent === "aqua" ? "light-dark(#aed6e0, #aed6e0)" : accent === "ink" ? "var(--foreground)" : `oklch(var(--accent-lightness) ${HUES[accent].chroma} ${HUES[accent].hue})` }}
           />
         ))}
         <label className="flex h-8 min-w-[min(100%,11rem)] flex-1 items-center gap-3 text-sm text-muted-foreground">
@@ -85,7 +85,7 @@ export function ThemePanel({ className }: { className?: string }) {
             type="range"
             min={0}
             max={360}
-            value={custom?.hue ?? HUES[typeof theme.accent === "string" ? theme.accent : "peri"].hue}
+            value={custom?.hue ?? HUES[typeof theme.accent === "string" ? theme.accent : "aqua"].hue}
             onChange={(event) => setTheme({ accent: { hue: Number(event.target.value), chroma: custom?.chroma ?? 0.17 } })}
             className="h-2 w-full min-w-0 cursor-pointer appearance-none rounded-full"
             style={{ background: "linear-gradient(to right in oklch longer hue, oklch(0.7 0.17 0), oklch(0.7 0.17 360))" }}

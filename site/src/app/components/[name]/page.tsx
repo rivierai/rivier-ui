@@ -6,8 +6,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { C, Code } from "../../_site/code";
 import { Live } from "../../_site/live";
 import { inline } from "../../_site/markdown";
+import { installOf, markdownOf } from "../../_site/markdown-of";
 import { CopyButton } from "../../_site/parts";
-import { CATEGORIES, SITE, componentsNav, importPath, item, items, liveFor, usedBy, type Item } from "../../_site/registry";
+import { CATEGORIES, componentsNav, importPath, item, items, liveFor, usedBy } from "../../_site/registry";
 import { DocPage } from "../../_site/shell";
 
 export const dynamicParams = false;
@@ -19,27 +20,8 @@ type Props = { params: Promise<{ name: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const entry = item((await params).name);
   if (!entry) return {};
-  return { title: `${entry.name}: Rivier UI`, description: entry.description, alternates: { canonical: `/components/${entry.name}` } };
+  return { title: `${entry.name}: Rivier UI`, description: entry.description, alternates: { canonical: `/components/${entry.name}`, types: { "text/markdown": `/components/${entry.name}.md` } } };
 }
-
-/** The component as Markdown, for pasting into a conversation with an assistant. */
-const markdownOf = (entry: Item): string =>
-  [
-    `# ${entry.name} (Rivier UI)`,
-    "",
-    entry.description,
-    "",
-    `When to use it: ${entry.when}`,
-    "",
-    `Add it: \`rivier-ui add ${entry.name}\`, or \`npx shadcn@latest add @rivier-ui/${entry.name}\` with the registry ${SITE}/r/{name}.json`,
-    `Import it from: \`${importPath(entry)}\``,
-    "",
-    "```tsx",
-    entry.example,
-    "```",
-    "",
-    `Source and a working demonstration: ${SITE}/components/${entry.name}`,
-  ].join("\n");
 
 const ItemLinks = ({ names }: { names: string[] }) => (
   <ul>
@@ -120,9 +102,9 @@ export default async function Page({ params }: Props) {
           <TabsTrigger value="hand">By hand</TabsTrigger>
         </TabsList>
         <TabsContent value="shadcn">
-          <Code code={`npx shadcn@latest add @rivier-ui/${entry.name}`} language="sh" />
+          <Code code={installOf(entry.name)} language="sh" />
           <p>
-            The registry is named once in <C>components.json</C>: see <a href="/docs/installation#shadcn">Installation</a>.
+            It brings everything the component needs, and the theme. The first time, import the theme: see <a href="/docs/installation#shadcn">Installation</a>.
           </p>
         </TabsContent>
         <TabsContent value="own">

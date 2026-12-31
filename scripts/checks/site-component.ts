@@ -33,7 +33,7 @@ export async function run(kit: Kit): Promise<void> {
 
   // Ways to add it: tabs.
   check((await count("[role=tablist] [role=tab]")) === 3 && (await attr("[role=tablist]", "aria-label")) === "How to add it", "the ways to add it are tabs with a name");
-  check((await text("[role=tabpanel] [data-slot=code-block] code")) === "npx shadcn@latest add @rivier-ui/alert-dialog", "the first is the shadcn command, for this component");
+  check((await text("[role=tabpanel] [data-slot=code-block] code")) === "npx shadcn@latest add https://ui.rivier.ai/r/alert-dialog.json", "the first is the shadcn command, for this component");
   check(await kit.focus("[role=tab][aria-selected=true]"), "the chosen tab takes focus");
   await keys(forward);
   check((await text("[role=tabpanel] [data-slot=code-block] code")) === "npm run ui -- add alert-dialog dir=<project>", "the arrow key shows the next way");

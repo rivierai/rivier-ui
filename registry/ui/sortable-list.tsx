@@ -330,7 +330,7 @@ export function SortableItem({ className, value, label, disabled = false, dragBy
         data-lifted={lifted ? "" : undefined}
         data-disabled={blocked ? "" : undefined}
         className={cn(
-          "relative flex min-h-(--control-h-lg) w-full min-w-0 items-center gap-2 rounded-control border bg-card px-2 py-1.5 text-sm text-card-foreground data-[disabled]:opacity-60 data-[dragging]:border-primary data-[dragging]:bg-accent data-[lifted]:border-primary data-[lifted]:bg-accent",
+          "relative flex min-h-(--control-h-lg) w-full min-w-0 items-center gap-2 rounded-control border bg-card px-2 py-1.5 text-sm text-card-foreground data-[disabled]:bg-muted data-[disabled]:text-muted-foreground data-[dragging]:border-primary data-[dragging]:bg-accent data-[lifted]:border-primary data-[lifted]:bg-accent",
           dragBy === "row" && !blocked && "cursor-grab select-none [-webkit-touch-callout:none] data-[dragging]:cursor-grabbing",
           className,
         )}

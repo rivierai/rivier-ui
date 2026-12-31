@@ -11,11 +11,11 @@
     "lucide-react"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/cn",
-    "@rivier-ui/command",
-    "@rivier-ui/popover",
-    "@rivier-ui/use-controllable-state"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/cn.json",
+    "https://ui.rivier.ai/r/command.json",
+    "https://ui.rivier.ai/r/popover.json",
+    "https://ui.rivier.ai/r/use-controllable-state.json"
   ],
   "files": [
     {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rivier UI: checks every registry file and writes what is generated from them.
 //
-//   npm run registry            check, and write registry.json, r/<name>.json, llms.txt
+//   npm run registry            check, and write registry.json, r/<name>.json, llms.txt, llms-full.txt
 //   npm run registry -- check   check only
 //
 // Generated files are committed, so the library can be read and installed without running anything.
@@ -10,8 +10,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CATEGORIES, TYPES, carriesTypes, libraryDir, loadItems, readTheme, type Category, type Item } from "./registry.ts";
 
-/** The namespace other tools use for this registry: "@rivier-ui/button". */
-const NAMESPACE = "@rivier-ui";
+/** Where the library is published. Items name each other by full address, so one can be added without naming the registry first. */
+const SITE = "https://ui.rivier.ai";
 const SCHEMA = "https://ui.shadcn.com/schema/registry-item.json";
 
 const TYPE: Record<Category, string> = {
@@ -45,7 +45,7 @@ function registryItem(item: Item, withContent: boolean): Record<string, unknown>
     categories: [item.category],
     dependencies: item.dependencies,
     ...(item.devDependencies.length > 0 ? { devDependencies: item.devDependencies } : {}),
-    registryDependencies: ["theme", ...item.registryDependencies].map((name) => `${NAMESPACE}/${name}`),
+    registryDependencies: ["theme", ...item.registryDependencies].map((name) => `${SITE}/r/${name}.json`),
     files: [{ path: `registry/${item.file}`, type: TYPE[item.category], target: item.target, ...(withContent ? { content: item.source } : {}) }],
     meta: { category: item.category, when: item.when, example: item.example, client: item.client },
   };
@@ -65,27 +65,53 @@ function themeItem(withContent: boolean): Record<string, unknown> {
   };
 }
 
+const INTRO = [
+  "# Rivier UI",
+  "",
+  "> React components you copy into a project and own, themed from one place: controls, layout, data grids, charts, dates,",
+  "> flows, conversation, media, motion and 3D. Built on Radix, Tailwind CSS 4 and Motion. Light and dark, any highlight",
+  "> colour, right-to-left safe, checked for WCAG 2.2 AA. Look here for a component before writing one by hand.",
+  "",
+];
+
+/** The groups that have items, in order. */
+const groups = (items: Item[]): { heading: string; group: Item[] }[] =>
+  CATEGORIES.map((category) => ({ heading: HEADING[category], group: items.filter((item) => item.category === category) })).filter(({ group }) => group.length > 0);
+
+/** The short index: one line for each item, with the address of its page as text. */
 function llms(items: Item[]): string {
   const lines = [
-    "# Rivier UI",
+    ...INTRO,
+    "Add a component, with everything it needs and the theme, to a project with React 19 and Tailwind CSS 4:",
     "",
-    "> A component library for AI-native development: React components you copy into a project and own, themed",
-    "> from one place (light or dark, square to round, any highlight colour), covering controls, layout and bento",
-    "> grids, motion and transitions, 3D and charts, dates, flows, conversation, media. Built on Radix, Tailwind CSS,",
-    "> Motion and three.js. Keyboard operable, right-to-left safe, no fixed words: labels are props.",
+    "```sh",
+    `npx shadcn@latest add ${SITE}/r/button.json`,
+    "```",
     "",
-    "Install an item into a project: `rivier-ui add <name>` (it brings what the item depends on, and the theme).",
-    "Imports in a project: `@/components/<category>/<name>` and `@/lib/cn`.",
-    "Rules for using and writing components: CONVENTIONS.md. Theming: registry/theme/rivier-ui.css.",
+    "## For assistants",
+    "",
+    `- [MCP server](${SITE}/mcp): search_components, get_component, get_setup, get_conventions. Streamable HTTP, no sign-in.`,
+    `- [Skill](${SITE}/.well-known/agent-skills/rivier-ui/SKILL.md): how to find, add, theme and check components. Read it first.`,
+    `- [Registry](${SITE}/r/registry.json): every item in the shadcn registry format, for shadcn's own MCP server and command.`,
+    `- [Everything in one file](${SITE}/llms-full.txt): every item with when to use it and an example.`,
+    `- [Conventions](${SITE}/docs/conventions.md): how a component is written, for making a project's own match.`,
     "",
   ];
-  for (const category of CATEGORIES) {
-    const group = items.filter((item) => item.category === category);
-    if (group.length === 0) continue;
-    lines.push(`## ${HEADING[category]}`, "");
-    for (const item of group) {
-      lines.push(`### ${item.name}`, "", item.description, "", `Use it: ${item.when}`, "", "```tsx", item.example, "```", "");
-    }
+  for (const { heading, group } of groups(items)) lines.push(`## ${heading}`, "", ...group.map((item) => `- [${item.name}](${SITE}/components/${item.name}.md): ${item.description}`), "");
+  return lines.join("\n");
+}
+
+/** Every item with when to use it and an example, in one file. */
+function llmsFull(items: Item[]): string {
+  const lines = [
+    ...INTRO,
+    `Add an item: \`npx shadcn@latest add ${SITE}/r/<name>.json\`. Import it from \`@/components/<category>/<name>\`; helpers from \`@/lib/<name>\`.`,
+    `Setting a project up: ${SITE}/.well-known/agent-skills/rivier-ui/SKILL.md`,
+    "",
+  ];
+  for (const { heading, group } of groups(items)) {
+    lines.push(`## ${heading}`, "");
+    for (const item of group) lines.push(`### ${item.name}`, "", item.description, "", `Use it: ${item.when}`, "", "```tsx", item.example, "```", "");
   }
   return lines.join("\n");
 }
@@ -111,7 +137,7 @@ try {
     write("registry.json", {
       $schema: "https://ui.shadcn.com/schema/registry.json",
       name: "rivier-ui",
-      homepage: "https://rivier.ai",
+      homepage: SITE,
       items: [themeItem(false), ...items.map((item) => registryItem(item, false))],
     });
     rmSync(join(libraryDir, "r"), { recursive: true, force: true });
@@ -119,6 +145,7 @@ try {
     write("r/theme.json", themeItem(true));
     for (const item of items) write(`r/${item.name}.json`, registryItem(item, true));
     write("llms.txt", llms(items));
+    write("llms-full.txt", llmsFull(items));
     console.log(`Rivier UI registry built: ${items.length} items (${counts})`);
   }
 } catch (error) {

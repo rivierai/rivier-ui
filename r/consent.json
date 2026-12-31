@@ -12,12 +12,12 @@
     "radix-ui"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/button",
-    "@rivier-ui/cn",
-    "@rivier-ui/sheet",
-    "@rivier-ui/switch",
-    "@rivier-ui/use-controllable-state"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/button.json",
+    "https://ui.rivier.ai/r/cn.json",
+    "https://ui.rivier.ai/r/sheet.json",
+    "https://ui.rivier.ai/r/switch.json",
+    "https://ui.rivier.ai/r/use-controllable-state.json"
   ],
   "files": [
     {

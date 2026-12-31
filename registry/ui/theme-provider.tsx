@@ -22,7 +22,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export const THEME_RADII = ["none", "sm", "md", "lg", "full"] as const;
-export const THEME_ACCENTS = ["peri", "teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "ink"] as const;
+export const THEME_ACCENTS = ["aqua", "teal", "blue", "violet", "pink", "red", "orange", "amber", "green", "ink"] as const;
 
 export type ThemeMode = (typeof THEME_MODES)[number];
 export type ThemeRadius = (typeof THEME_RADII)[number];
@@ -33,7 +33,7 @@ export type ThemeAccent = ThemeAccentName | { hue: number; chroma: number };
 export type Theme = { mode: ThemeMode; radius: ThemeRadius; accent: ThemeAccent };
 
 const STORAGE_KEY = "rivier-ui:theme";
-const BASE: Theme = { mode: "system", radius: "full", accent: "peri" };
+const BASE: Theme = { mode: "light", radius: "full", accent: "aqua" };
 
 type ThemeContextValue = {
   theme: Theme;
@@ -73,11 +73,19 @@ function readStored(): string | null {
   }
 }
 
+/** Whether a stored choice still means something. A name from an earlier version of the theme does not, and then none of it is kept. */
+function isStored(value: unknown): value is Partial<Theme> {
+  if (value === null || typeof value !== "object") return false;
+  const { mode, radius, accent } = value as Record<string, unknown>;
+  const custom = typeof accent === "object" && accent !== null && Number.isFinite((accent as { hue?: unknown }).hue) && Number.isFinite((accent as { chroma?: unknown }).chroma);
+  return (mode === undefined || (THEME_MODES as readonly unknown[]).includes(mode)) && (radius === undefined || (THEME_RADII as readonly unknown[]).includes(radius)) && (accent === undefined || custom || (THEME_ACCENTS as readonly unknown[]).includes(accent));
+}
+
 function parseStored(raw: string | null): Partial<Theme> {
   if (!raw) return {};
   try {
     const value: unknown = JSON.parse(raw);
-    return value !== null && typeof value === "object" ? (value as Partial<Theme>) : {};
+    return isStored(value) ? value : {};
   } catch {
     return {};
   }
@@ -180,7 +188,7 @@ export function useTheme(): ThemeContextValue {
  * It is a small inline script; it reads only this library's own storage key.
  */
 export function ThemeScript({ defaults }: { defaults?: Partial<Theme> }) {
-  const code = `(function(){try{var d=${JSON.stringify({ ...BASE, ...defaults })},s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"{}")}catch(e){}var t=Object.assign({},d,s),e=document.documentElement,k=t.mode==="dark"||(t.mode==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=k?"dark":"light";e.classList.toggle("dark",k);e.dataset.radius=t.radius;if(typeof t.accent==="string"){e.dataset.accent=t.accent}else if(t.accent){e.dataset.accent="custom";e.style.setProperty("--accent-hue",t.accent.hue);e.style.setProperty("--accent-chroma",t.accent.chroma)}}catch(e){}})()`;
+  const code = `(function(){try{var d=${JSON.stringify({ ...BASE, ...defaults })},s={};try{s=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"{}")||{};var a=s.accent,l=${JSON.stringify([THEME_MODES, THEME_RADII, THEME_ACCENTS])};if((s.mode&&l[0].indexOf(s.mode)===-1)||(s.radius&&l[1].indexOf(s.radius)===-1)||(a&&typeof a!=="object"&&l[2].indexOf(a)===-1))s={}}catch(e){s={}}var t=Object.assign({},d,s),e=document.documentElement,k=t.mode==="dark"||(t.mode==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);e.dataset.theme=k?"dark":"light";e.classList.toggle("dark",k);e.dataset.radius=t.radius;if(typeof t.accent==="string"){e.dataset.accent=t.accent}else if(t.accent){e.dataset.accent="custom";e.style.setProperty("--accent-hue",t.accent.hue);e.style.setProperty("--accent-chroma",t.accent.chroma)}}catch(e){}})()`;
   // "<" is escaped so that nothing in the defaults can close the script element.
   return <script dangerouslySetInnerHTML={{ __html: code.replace(/</g, "\\u003c") }} />;
 }

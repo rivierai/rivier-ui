@@ -16,9 +16,9 @@
     "@types/d3-shape"
   ],
   "registryDependencies": [
-    "@rivier-ui/theme",
-    "@rivier-ui/cn",
-    "@rivier-ui/use-size"
+    "https://ui.rivier.ai/r/theme.json",
+    "https://ui.rivier.ai/r/cn.json",
+    "https://ui.rivier.ai/r/use-size.json"
   ],
   "files": [
     {

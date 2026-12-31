@@ -47,7 +47,7 @@ type Raw = {
   meta?: { category?: string; when?: string; example?: string; client?: boolean };
 };
 
-const bare = (name: string): string => name.replace(/^@rivier-ui\//, "");
+const bare = (name: string): string => name.replace(/^.*\/r\//, "").replace(/\.json$/, "");
 
 let cache: Item[] | undefined;
 
@@ -200,7 +200,7 @@ export const DOCS = [
   { href: "/docs/installation", title: "Installation", description: "Put components in a project: by command or by hand." },
   { href: "/docs/theming", title: "Theming", description: "Light or dark, square to round, any highlight colour, from three attributes." },
   { href: "/docs/command", title: "The command", description: "list, info, add, theme and doctor." },
-  { href: "/docs/assistants", title: "For assistants", description: "llms.txt, the registry and the conventions an assistant reads." },
+  { href: "/docs/assistants", title: "For assistants", description: "Connect an assistant: the MCP server, the skill, and every page as text." },
   { href: "/docs/accessibility", title: "Accessibility", description: "What every component is checked for, and how." },
   { href: "/docs/conventions", title: "Conventions", description: "How a component is written." },
   { href: "/docs/changelog", title: "Changelog", description: "What changed, by date." },
